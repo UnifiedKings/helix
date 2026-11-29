@@ -2,10 +2,13 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from '../api/client'
 import type { AudioIntent, PlayerState } from '../api/types'
 import { traceMedia } from './mediaDiagnostics'
+import { isPwa } from '../playback/environment'
+import { usePwaPlayer } from './usePwaPlayer'
 
 export type AudioRunMode = 'play' | 'pause' | 'none'
 
-export function usePlayer() {
+// Original 4ae7aff desktop hook. Do not mount it in standalone mode.
+function useDesktopPlayer() {
   const [player, setPlayer] = useState<PlayerState | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -161,3 +164,6 @@ export function usePlayer() {
 
   return { player, loading, error, refresh, run, setPlayer, setError, audioIntent, transportBusy }
 }
+
+// Static per-document selection. Both expose the same public UI contract.
+export const usePlayer: () => ReturnType<typeof useDesktopPlayer> = isPwa ? usePwaPlayer : useDesktopPlayer

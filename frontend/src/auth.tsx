@@ -2,6 +2,8 @@ import { ReactNode, createContext, useCallback, useContext, useEffect, useMemo, 
 import { Navigate, useLocation } from 'react-router-dom'
 import { api } from './api/client'
 import type { User } from './api/types'
+import { isPwa } from './playback/environment'
+import { pwaPlayback } from './playback/PwaPlayback'
 
 type AuthStatus = 'loading' | 'authenticated' | 'anonymous'
 
@@ -17,6 +19,18 @@ type AuthContextValue = {
 
 const AuthContext = createContext<AuthContextValue | null>(null)
 
+// Explicit authentication boundary. Playback is not tied to component mounts.
+function startPwaSession(user: User) {
+  if (!isPwa) return
+  try { pwaPlayback.start(user.id) } catch (error) {
+    pwaPlayback.shutdown()
+    pwaPlayback.setError(error instanceof Error ? error.message : 'Could not initialize PWA playback')
+  }
+}
+function closePwaSession() {
+  if (isPwa) pwaPlayback.shutdown()
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<AuthStatus>('loading')
   const [user, setUser] = useState<User | null>(null)
@@ -26,10 +40,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setStatus('loading')
     try {
       const me = await api.me()
+      startPwaSession(me)
       setUser(me)
       setSetupEnabled(false)
       setStatus('authenticated')
     } catch {
+      closePwaSession()
       setUser(null)
       try {
         const setup = await api.setupEnabled()
@@ -52,17 +68,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     refresh,
     login: async (username: string, password: string) => {
       const me = await api.login(username, password)
+      startPwaSession(me)
       setUser(me)
       setSetupEnabled(false)
       setStatus('authenticated')
     },
     setup: async (username: string, password: string) => {
       const me = await api.setup(username, password)
+      startPwaSession(me)
       setUser(me)
       setSetupEnabled(false)
       setStatus('authenticated')
     },
     logout: async () => {
+      closePwaSession()
       await api.logout()
       setUser(null)
       setStatus('anonymous')

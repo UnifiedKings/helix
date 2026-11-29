@@ -5,11 +5,13 @@ import type { AudioIntent, PlayerState, UserSettings, UserSettingsPayload } from
 import type { AudioRunMode } from '../hooks/usePlayer'
 import { AudioPlayer } from './AudioPlayer'
 import { PlaybackBarSurface } from './PlaybackBarSurface'
+import { PwaAudioControls, usePwaAudioState } from './PwaAudioControls'
+import { isPwa } from '../playback/environment'
+import { pwaPlayback } from '../playback/PwaPlayback'
 
 type PlaybarStyle = 'helix' | 'ytmusic' | 'spotify' | 'pandora'
 type SkipDirection = 'previous' | 'next'
 type UserSettingsWithPlaybar = UserSettings & { playback_bar_style?: PlaybarStyle }
-
 type Props = {
   player: PlayerState | null
   audioIntent: AudioIntent
@@ -35,6 +37,7 @@ export function PlaybackBar({ player, audioIntent, run, setPlayer, setError }: P
   const navigate = useNavigate()
   const barRef = useRef<HTMLElement | null>(null)
   const [localPlaying, setLocalPlaying] = useState(false)
+  const pwaState = usePwaAudioState()
   const [liked, setLiked] = useState(false)
   const [disliked, setDisliked] = useState(false)
   const [ratingBusy, setRatingBusy] = useState(false)
@@ -44,7 +47,9 @@ export function PlaybackBar({ player, audioIntent, run, setPlayer, setError }: P
   const skipFeedbackTimerRef = useRef<number | null>(null)
   const now = player?.now_playing
   const hasTrack = Boolean(now)
-  const shouldKeepPlaying = Boolean(player?.is_playing || localPlaying)
+  const playing = isPwa ? pwaState.wantsPlay : localPlaying
+  const repeat = isPwa ? pwaState.repeat : repeatTrack
+  const shouldKeepPlaying = isPwa ? pwaState.wantsPlay : Boolean(player?.is_playing || localPlaying)
   const trackIdentity = `${now?.subsonic_song_id ?? ''}|${now?.yt_video_id ?? ''}|${now?.id ?? ''}`
 
   useEffect(() => {
@@ -91,7 +96,7 @@ export function PlaybackBar({ player, audioIntent, run, setPlayer, setError }: P
   }, [trackIdentity])
 
   useEffect(() => {
-    window.localStorage.setItem('helix.repeatTrack', repeatTrack ? '1' : '0')
+    if (!isPwa) window.localStorage.setItem('helix.repeatTrack', repeatTrack ? '1' : '0')
   }, [repeatTrack])
 
   useEffect(() => () => {
@@ -127,13 +132,18 @@ export function PlaybackBar({ player, audioIntent, run, setPlayer, setError }: P
     const rect = bar.getBoundingClientRect()
     if (rect.width <= 0) return
     const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width))
-    input.value = String(ratio * max)
-    input.dispatchEvent(new Event('input', { bubbles: true }))
-    input.dispatchEvent(new Event('change', { bubbles: true }))
+    if (isPwa) pwaPlayback.seek(ratio * max)
+    else {
+      input.value = String(ratio * max)
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+      input.dispatchEvent(new Event('change', { bubbles: true }))
+    }
     bar.style.setProperty('--helix-scrub-progress', `${ratio * 100}%`)
   }
 
   function runDirectionalSkip(direction: SkipDirection, action: () => Promise<PlayerState>) {
+    // PWA command must be dispatched before any visual feedback.
+    if (isPwa) void run(action, shouldKeepPlaying ? 'play' : 'pause').catch(() => undefined)
     setSkipDirection(null)
     window.requestAnimationFrame(() => {
       setSkipDirection(direction)
@@ -143,7 +153,7 @@ export function PlaybackBar({ player, audioIntent, run, setPlayer, setError }: P
         skipFeedbackTimerRef.current = null
       }, 230)
     })
-    void run(action, shouldKeepPlaying ? 'play' : 'pause').catch(() => undefined)
+    if (!isPwa) void run(action, shouldKeepPlaying ? 'play' : 'pause').catch(() => undefined)
   }
 
   async function toggleLike() {
@@ -207,22 +217,27 @@ export function PlaybackBar({ player, audioIntent, run, setPlayer, setError }: P
     <PlaybackBarSurface
       barRef={barRef}
       artwork={now?.art_url}
+      trackId={now?.id}
+      subsonicSongId={now?.subsonic_song_id}
       title={now?.title}
       artist={now?.artist}
       album={now?.album}
       source={now?.source}
       hasTrack={hasTrack}
-      playing={localPlaying}
-      repeatTrack={repeatTrack}
+      playing={playing}
+      repeatTrack={repeat}
       onPrevious={() => runDirectionalSkip('previous', api.previous)}
       onNext={() => runDirectionalSkip('next', api.next)}
-      onTogglePlayback={() => void run(localPlaying ? api.pause : api.resume, localPlaying ? 'pause' : 'play').catch(() => undefined)}
-      onToggleRepeat={() => setRepeatTrack(value => !value)}
+      onTogglePlayback={() => {
+        if (isPwa) { const wanted = pwaPlayback.getSnapshot().wantsPlay; void run(wanted ? api.pause : api.resume, wanted ? 'pause' : 'play').catch(() => undefined) }
+        else void run(localPlaying ? api.pause : api.resume, localPlaying ? 'pause' : 'play').catch(() => undefined)
+      }}
+      onToggleRepeat={() => { if (isPwa) pwaPlayback.setRepeat(!pwaPlayback.getSnapshot().repeat); else setRepeatTrack(value => !value) }}
       ratingControls={ratingControls}
       playbarStyle={playbarStyle}
       skipDirection={skipDirection}
       seekHitbox={seekHitbox}
-      audioControls={<AudioPlayer player={player} audioIntent={audioIntent} onStateChange={setPlayer} repeatTrack={repeatTrack} onLocalPlayingChange={setLocalPlaying} onError={setError} run={run} />}
+      audioControls={isPwa ? <PwaAudioControls /> : <AudioPlayer player={player} audioIntent={audioIntent} onStateChange={setPlayer} repeatTrack={repeatTrack} onLocalPlayingChange={setLocalPlaying} onError={setError} run={run} />}
     />
   )
 }

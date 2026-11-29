@@ -2,12 +2,15 @@ import type { ReactNode, RefObject } from 'react'
 import { Artwork } from './Artwork'
 import { ArtistLink } from './ArtistLink'
 import { AlbumLink } from './AlbumLink'
+import { isPwa } from '../playback/environment'
 
 type PlaybarStyle = 'helix' | 'ytmusic' | 'spotify' | 'pandora'
 type SkipDirection = 'previous' | 'next'
 
 type Props = {
   artwork?: string
+  trackId?: string
+  subsonicSongId?: string
   title?: string
   artist?: string
   album?: string
@@ -46,7 +49,7 @@ function RepeatIcon() {
 }
 
 export function PlaybackBarSurface({
-  artwork, title, artist, album, source, hasTrack, playing, repeatTrack,
+  artwork, trackId, subsonicSongId, title, artist, album, source, hasTrack, playing, repeatTrack,
   onPrevious, onNext, onTogglePlayback, onToggleRepeat, audioControls,
   ratingControls, playbarStyle = 'helix', skipDirection, barRef,
   seekHitbox, className = '', anonymous = false,
@@ -60,7 +63,7 @@ export function PlaybackBarSurface({
       aria-label="Music player"
     >
       <div className="now-playing">
-        <Artwork src={artwork} alt={title ?? 'No track'} />
+        <Artwork src={artwork} alt={title ?? 'No track'} {...(isPwa && trackId ? { trackId, subsonicSongId, artist, album } : {})} />
         <div className="now-playing-info">
           <div className="eyebrow">Now Playing</div>
           <div className="title">{title ?? 'Nothing selected'}</div>

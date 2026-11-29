@@ -7,6 +7,7 @@ import { Artwork } from '../components/Artwork'
 import { ArtistLink } from '../components/ArtistLink'
 import { NavIcon } from '../components/navigation/NavIcon'
 import type { usePlayer } from '../hooks/usePlayer'
+import { isPwa } from '../playback/environment'
 
 type PlayerContext = ReturnType<typeof usePlayer>
 
@@ -174,7 +175,7 @@ export function HomePage() {
           </Link>
         ) : null}
         <div className="home-session-art">
-          {current ? <Artwork src={current.art_url} alt={current.title} size="lg" /> : <span aria-hidden="true">{session.icon}</span>}
+          {current ? <Artwork src={current.art_url} alt={current.title} size="lg" {...(isPwa ? { trackId: current.id, artist: current.artist, album: current.album, subsonicSongId: current.subsonic_song_id } : {})} /> : <span aria-hidden="true">{session.icon}</span>}
         </div>
         <div className="home-session-copy">
           <span className="eyebrow">{session.label}</span>
