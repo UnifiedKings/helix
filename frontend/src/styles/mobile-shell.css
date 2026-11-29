@@ -1,0 +1,689 @@
+/* Mobile presentation only. Existing playback elements stay mounted across routes.
+   Scope every override to the narrow shell; Big Picture and wide layouts are unchanged. */
+.mobile-bottom-nav, .mobile-mini-player { display: none; }
+@media (max-width: 700px) {
+  .app-shell.helix-mobile-shell:not(.app-shell-big-picture) {
+    --mobile-nav-height: calc(58px + env(safe-area-inset-bottom, 0px));
+    --mobile-mini-height: 62px;
+    --helix-responsive-playbar-height: var(--mobile-nav-height);
+    background: var(--bg);
+  }
+  .app-shell.helix-mobile-shell.helix-mobile-has-track:not(.helix-mobile-home) {
+    --helix-responsive-playbar-height: calc(var(--mobile-nav-height) + var(--mobile-mini-height));
+  }
+  .app-shell.helix-mobile-shell:not(.app-shell-big-picture) {
+    padding-bottom: var(--helix-responsive-playbar-height) !important;
+  }
+  .helix-mobile-shell .dashboard-grid > .dashboard-content-card {
+    padding: 56px 14px 14px !important;
+    background: none !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    min-height: 0 !important;
+  }
+  .helix-mobile-shell .shell-panel-toggle {
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: var(--bg) !important;
+    backdrop-filter: none !important;
+  }
+  .helix-mobile-shell .shell-nav-toggle > span { font-size: 1.5rem; }
+  .helix-mobile-shell > .app-sidebar .sidebar-brand { display: none !important; }
+  .helix-mobile-shell > .app-sidebar { padding-top: 56px !important; }
+  .helix-mobile-shell .dashboard-grid > .queue-panel,
+  .helix-mobile-shell .dashboard-grid > .queue-panel-redesign { padding-top: 56px !important; }
+  .helix-mobile-shell .mobile-bottom-nav {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    align-items: stretch;
+    gap: 0;
+    position: fixed;
+    z-index: 85;
+    inset: auto 0 0;
+    height: var(--mobile-nav-height);
+    padding: 0 0 env(safe-area-inset-bottom, 0px);
+    box-sizing: border-box;
+    background: var(--surface);
+    border-top: 1px solid var(--border-soft);
+  }
+  .helix-mobile-shell .mobile-bottom-nav > a {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+    color: var(--muted); font-size: .72rem; line-height: 1.2; text-decoration: none;
+    padding: 4px 0; min-width: 0; border: 0; border-radius: 0; background: none; box-shadow: none;
+  }
+  .helix-mobile-shell .mobile-bottom-nav > a.mobile-nav-active { color: var(--accent-bright, var(--accent)); }
+  .mobile-bottom-nav svg { width: 24px; height: 24px; }
+  /* Keep the original surface mounted even on other routes, including the
+     desktop HTMLAudioElement. Only the visual surface is hidden. */
+  .app-shell.helix-mobile-shell > .playback-bar.mobile-player-surface {
+    display: none !important;
+  }
+  .helix-mobile-shell .mobile-mini-player {
+    display: block;
+    position: fixed; z-index: 84;
+    inset: auto 0 var(--mobile-nav-height);
+    height: var(--mobile-mini-height);
+    background: var(--player-bg);
+    color: var(--text);
+    border-radius: 0;
+    border: 0;
+    box-shadow: none;
+    overflow: hidden;
+  }
+  .mobile-mini-progress { position: absolute; inset: 0 0 auto; height: 3px; background: var(--border); z-index: 2; pointer-events: none; }
+  .mobile-mini-progress > div { height: 100%; background: var(--accent-bright, var(--accent)); transition: width 160ms linear; }
+  .helix-mobile-shell .mobile-mini-open {
+    position: absolute; inset: 0; padding: 3px 84px 0; width: 100%; height: 100%;
+    display: flex; justify-content: center; align-items: center;
+    color: inherit; background: transparent; border: 0; border-radius: 0; box-shadow: none; transform: none;
+  }
+  .mobile-mini-open > .artwork { position: absolute !important; left: 9px; top: 11px; width: 42px !important; height: 42px !important; min-width: 0 !important; }
+  .mobile-mini-copy { display: flex; flex-direction: column; gap: 3px; min-width: 0; width: 100%; text-align: center; }
+  .mobile-mini-copy strong, .mobile-mini-copy small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mobile-mini-copy strong { font-size: .86rem; font-weight: 700; }
+  .mobile-mini-copy small { font-size: .72rem; color: var(--muted); }
+  .mobile-mini-actions { position: absolute; right: 3px; top: 3px; bottom: 0; display: flex; align-items: center; }
+  .helix-mobile-shell .mobile-mini-actions button { display: grid; place-items: center; width: 40px; height: 48px; min-width: 40px; padding: 0; color: var(--text); background: none; border: 0; border-radius: 0; box-shadow: none; transform: none; }
+  .mobile-mini-actions svg { width: 22px; height: 22px; fill: currentColor; }
+  /* Home is the now-playing view. The same real controls, seek bar and rating
+     actions are repositioned instead of spawning another audio player. */
+  .app-shell.helix-mobile-shell.helix-mobile-home.helix-mobile-has-track > .playback-bar.mobile-player-surface {
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: center !important;
+    align-items: stretch !important;
+    position: fixed !important;
+    inset: 0 0 var(--mobile-nav-height) !important;
+    width: 100% !important; max-width: none !important;
+    height: auto !important; min-height: 0 !important; max-height: none !important;
+    margin: 0 !important; padding: 54px clamp(16px, 5vw, 30px) 18px !important;
+    gap: clamp(10px, 2dvh, 20px) !important;
+    overflow-y: auto !important; overflow-x: hidden !important;
+    overscroll-behavior: contain;
+    background: var(--bg) !important;
+    border: 0 !important; border-radius: 0 !important; box-shadow: none !important;
+    z-index: 70 !important;
+    isolation: isolate;
+  }
+  .helix-mobile-home.helix-mobile-has-track .dashboard-content-card { visibility: hidden; }
+  .helix-mobile-home.helix-mobile-has-track .mobile-player-surface > *:not(.mobile-player-backdrop) { z-index: 1; }
+  .helix-mobile-home .mobile-player-backdrop {
+    position: absolute !important; inset: -30px -30px auto !important; height: 72% !important;
+    background-size: cover !important; background-position: center !important;
+    filter: blur(36px) !important; opacity: .26 !important;
+    mask-image: linear-gradient(to bottom, black 10%, transparent 100%);
+    pointer-events: none; z-index: -1;
+  }
+  .helix-mobile-home.helix-mobile-has-track .mobile-player-surface .now-playing {
+    display: flex !important; flex-direction: column !important; align-items: center !important;
+    gap: 10px !important; width: 100% !important; max-width: none !important;
+    min-height: 0; flex: 0 0 auto !important; text-align: center;
+    order: 0; padding: 0 !important; margin: 0 !important;
+  }
+  .helix-mobile-home.helix-mobile-has-track .mobile-player-surface .now-playing > .artwork {
+    width: min(76vw, 35dvh, 340px) !important;
+    height: min(76vw, 35dvh, 340px) !important;
+    aspect-ratio: 1; flex: 0 0 auto !important; max-width: 100%;
+    border-radius: 10px; box-shadow: 0 12px 34px #0005;
+  }
+  .helix-mobile-home.helix-mobile-has-track .mobile-player-surface .now-playing > .artwork .artwork {
+    width: 100% !important; height: 100% !important; flex: none !important;
+  }
+  .helix-mobile-home .mobile-player-surface .now-playing-info { width: 100% !important; flex: 0 0 auto !important; text-align: center; overflow: visible; }
+  .helix-mobile-home .mobile-player-surface .now-playing-info .eyebrow { display: none !important; }
+  .helix-mobile-home .mobile-player-surface .now-playing-info .title {
+    font-size: clamp(1.4rem, 5.3vw, 2.1rem) !important; line-height: 1.18; font-weight: 750; white-space: normal !important;
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere;
+    margin: 8px 0 5px;
+  }
+  .helix-mobile-home .mobile-player-surface .now-playing-meta { justify-content: center !important; font-size: .92rem !important; }
+  .helix-mobile-home .mobile-player-surface .now-playing-meta > .artist-inline-link:not(.album-inline-link) { max-width: 100% !important; color: var(--muted); }
+  .helix-mobile-home .mobile-player-surface .now-playing-meta-separator,
+  .helix-mobile-home .mobile-player-surface .album-inline-link { display: none !important; }
+  .mobile-track-details { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: .83rem; color: var(--muted); }
+  .mobile-track-details .mobile-library-status { color: var(--good); font-weight: 600; }
+  .mobile-track-details a { color: var(--accent-bright, var(--accent)); }
+  .helix-mobile-home.helix-mobile-has-track .mobile-player-surface .rating-controls {
+    width: 100% !important; margin: 0 !important; display: flex !important; justify-content: space-evenly; gap: 8px !important;
+  }
+  .helix-mobile-home .mobile-player-surface .rating-controls button { width: 44px !important; min-width: 44px !important; height: 44px !important; border-radius: 0 !important; }
+  .helix-mobile-home.helix-mobile-has-track .mobile-player-surface .audio-player { display: contents !important; }
+  .helix-mobile-home.helix-mobile-has-track .mobile-player-surface .scrub-row {
+    position: static !important; order: 1; flex: 0 0 auto; display: grid !important;
+    grid-template-columns: 1fr 1fr !important; grid-template-rows: 24px auto !important;
+    width: 100% !important; max-width: none !important; gap: 0 8px !important;
+    margin: 0 !important; padding: 0 !important; transform: none !important; font-size: .8rem;
+  }
+  .helix-mobile-home.helix-mobile-has-track .mobile-player-surface .scrub-input { grid-area: 1 / 1 / 2 / 3; height: 18px !important; }
+  .helix-mobile-home .mobile-player-surface .scrub-row > span:first-child { grid-area: 2 / 1; text-align: left; }
+  .helix-mobile-home .mobile-player-surface .scrub-row > span:last-child { grid-area: 2 / 2; text-align: right; }
+  .helix-mobile-home.helix-mobile-has-track .mobile-player-surface .transport-stack { order: 2; flex: 0 0 auto; width: 100% !important; padding: 0 !important; }
+  .helix-mobile-home.helix-mobile-has-track .mobile-player-surface .transport { display: flex !important; justify-content: center !important; align-items: center !important; gap: clamp(12px, 5vw, 28px) !important; width: 100%; }
+  .helix-mobile-home.helix-mobile-has-track .mobile-player-surface .transport .transport-main {
+    width: 72px !important; min-width: 72px !important; height: 72px !important;
+    background: transparent !important; color: var(--text) !important; border: 2px solid var(--accent) !important; box-shadow: none !important;
+  }
+  .helix-mobile-home .mobile-player-surface .transport-main svg { width: 32px; height: 32px; }
+  .helix-mobile-home.helix-mobile-has-track .mobile-player-surface .transport .transport-side,
+  .helix-mobile-home.helix-mobile-has-track .mobile-player-surface .transport .transport-extra { width: 44px !important; min-width: 44px !important; height: 44px !important; }
+  .helix-mobile-home.helix-mobile-has-track .mobile-player-surface .volume-row {
+    display: grid !important; order: 3; flex: 0 0 auto; width: min(100%, 220px) !important; max-width: none !important; margin: 0 auto !important; grid-template-columns: auto minmax(0, 1fr) !important;
+  }
+  .helix-mobile-home.helix-mobile-has-track .mobile-player-surface .volume-row input { display: block !important; width: 100%; }
+  .helix-mobile-home .mobile-player-surface .audio-error { position: static !important; order: 4; }
+  .helix-mobile-home .mobile-player-surface .ytmusic-utility-repeat { display: none !important; }
+  .helix-mobile-expand.helix-mobile-has-track > .mobile-player-surface { animation: mobile-player-rise 280ms cubic-bezier(.2,.75,.2,1) both; }
+  @keyframes mobile-player-rise { from { transform: translateY(calc(100% - 62px)); } to { transform: translateY(0); } }
+  @media (max-height: 730px) { .app-shell.helix-mobile-shell.helix-mobile-home.helix-mobile-has-track > .mobile-player-surface { justify-content: flex-start !important; gap: 8px !important; } }
+  @media (prefers-reduced-motion: reduce) { .helix-mobile-expand.helix-mobile-has-track > .mobile-player-surface { animation: none; } .mobile-mini-progress > div { transition: none; } }
+  /* Empty queue has its own lightweight Home. */
+  .mobile-empty-home { display: flex; flex-direction: column; align-items: stretch; text-align: center; max-width: 440px; margin: 9vh auto 0; gap: 12px; }
+  .mobile-empty-home > svg { width: 58px; height: 58px; color: var(--accent); align-self: center; margin-bottom: 12px; }
+  .mobile-empty-home h1 { font-size: 1.65rem; margin: 0; }
+  .mobile-empty-home p { color: var(--muted); margin: 0 0 18px; }
+  .mobile-empty-home > a { display: flex; justify-content: space-between; padding: 16px 12px; border-bottom: 1px solid var(--border); color: var(--text); text-decoration: none; text-align: left; }
+  .mobile-home-loading { text-align: center; color: var(--muted); }
+  /* Library routes share the same flat secondary navigation; existing pages
+     own all station, playlist, history and creation functionality. */
+  .helix-mobile-library .mobile-library-header { margin: 0 -14px 12px; }
+  .mobile-library-header h1 { position: fixed; top: 0; left: 58px; margin: 0; height: 56px; display: flex; align-items: center; font-size: 1.35rem; z-index: 71; pointer-events: none; }
+  .mobile-library-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; border-bottom: 1px solid var(--border); }
+  .mobile-library-tabs > a { padding: 13px 2px; text-align: center; font-size: .9rem; font-weight: 600; border: 0; border-bottom: 2px solid transparent; border-radius: 0; box-shadow: none; background: transparent; color: var(--muted); text-decoration: none; }
+  .mobile-library-tabs > a.active { color: var(--accent-bright, var(--accent)); border: 0; border-bottom: 2px solid var(--accent); border-radius: 0; background: transparent; box-shadow: none; }
+  .helix-mobile-library .stations-hero { padding: 0 !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; background: none !important; min-height: 0 !important; }
+  .helix-mobile-library .stations-hero::before, .helix-mobile-library .stations-hero::after, .helix-mobile-library .stations-hero h1, .helix-mobile-library .stations-hero .station-stats, .helix-mobile-library .stations-hero .stations-hero-copy { display: none !important; }
+  .helix-mobile-library .stations-meta-row { display: flex !important; justify-content: flex-end !important; margin: 0 !important; padding: 0 !important; }
+  .helix-mobile-library .station-toolbar { padding: 0 !important; background: none !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
+  .helix-mobile-library .station-grid-redesign { display: flex !important; flex-direction: column !important; gap: 0 !important; }
+  .helix-mobile-library .station-grid-redesign > .station-card-redesign { display: grid !important; grid-template-columns: 64px minmax(0, 1fr); gap: 14px; align-items: center; min-width: 0; padding: 12px 0 !important; margin: 0 !important; border: 0 !important; border-bottom: 1px solid var(--border-soft) !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; overflow: visible !important; transform: none !important; }
+  .helix-mobile-library .station-card-redesign .station-art-wrap { width: 64px !important; height: 64px !important; min-height: 0 !important; aspect-ratio: 1 !important; border-radius: 4px !important; overflow: hidden; }
+  .helix-mobile-library .station-card-redesign .station-art-wrap::after { display: none !important; }
+  .helix-mobile-library .station-card-redesign .station-floating-play { opacity: 1 !important; visibility: visible !important; width: 26px !important; height: 26px !important; min-width: 26px !important; bottom: 3px !important; right: 3px !important; transform: none !important; font-size: 10px !important; }
+  .helix-mobile-library .station-card-redesign .station-card-body { position: relative; display: flex !important; flex-direction: column !important; gap: 4px !important; padding: 0 38px 0 0 !important; min-width: 0; }
+  .helix-mobile-library .station-card-body h3 { order: -1; margin: 0 !important; font-size: .96rem !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .helix-mobile-library .station-card-body .station-type-badge, .helix-mobile-library .station-card-body p { padding: 0 !important; margin: 0 !important; border: 0 !important; background: none !important; color: var(--muted); font-size: .76rem !important; line-height: 1.3; }
+  .helix-mobile-library .station-card-body .station-card-footer { position: absolute; right: 0; top: 50%; transform: translateY(-50%); padding: 0 !important; margin: 0 !important; border: 0 !important; }
+  .helix-mobile-library .station-card-footer > span { display: none !important; }
+  .helix-mobile-library .station-card-menu summary { border: 0 !important; background: none !important; box-shadow: none !important; min-width: 36px; }
+}
+
+/* Draft 2: narrow-screen presentation refinements, after the initial shell. */
+.mobile-repeat-action { display:none; }
+@media (max-width:700px) {
+  .helix-mobile-shell .shell-panel-toggle { background:transparent !important; }
+  .helix-mobile-shell .mobile-bottom-nav > a { font-weight:500; }
+  .app-shell.helix-mobile-shell { --mobile-mini-height:56px; }
+  .mobile-mini-open > .artwork { top:8px; width:40px !important; height:40px !important; }
+  .helix-mobile-home.helix-mobile-has-track > .mobile-player-surface { justify-content:flex-start !important; padding-top:52px !important; gap:clamp(8px,1.5dvh,16px) !important; }
+  .helix-mobile-home .mobile-player-backdrop { inset:-32px !important; height:auto !important; opacity:.55 !important; filter:blur(38px) brightness(.72) !important; mask-image:none; }
+  .helix-mobile-home .mobile-player-surface::after { content:''; position:absolute; inset:0; z-index:0; pointer-events:none; background:linear-gradient(180deg,transparent,#0008 65%,#000b); }
+  .helix-mobile-home.helix-mobile-has-track .mobile-player-surface .now-playing { gap:8px !important; }
+  .helix-mobile-home.helix-mobile-has-track .mobile-player-surface .now-playing > .artwork { width:min(78vw,39dvh,340px) !important; height:min(78vw,39dvh,340px) !important; }
+  .helix-mobile-home .mobile-player-surface .now-playing-info .now-playing-meta { display:flex !important; justify-content:center !important; align-items:center !important; flex-direction:column !important; gap:3px !important; }
+  .helix-mobile-home .mobile-player-surface .now-playing-info .now-playing-meta > a { width:auto !important; max-width:100% !important; text-align:center !important; justify-content:center !important; margin:0 !important; }
+  .helix-mobile-home .mobile-player-surface .now-playing-info .now-playing-meta > .album-inline-link { display:none !important; }
+  .helix-mobile-home .mobile-player-surface .now-playing-info .now-playing-meta-separator { display:none !important; }
+  .helix-mobile-home.helix-mobile-has-track .mobile-player-surface .transport { display:grid !important; grid-template-columns:1fr 72px 1fr !important; gap:18px !important; }
+  .helix-mobile-home .mobile-player-surface .transport-previous { justify-self:end; }
+  .helix-mobile-home .mobile-player-surface .transport-next { justify-self:start; }
+  .helix-mobile-home.helix-mobile-has-track .mobile-player-surface .transport .transport-repeat { display:none !important; }
+  .helix-mobile-home.helix-mobile-has-track .mobile-player-surface .transport .transport-main { box-shadow:0 0 28px var(--accent-shadow) !important; }
+  .helix-mobile-home .mobile-player-surface .now-playing { position:relative !important; }
+  .helix-mobile-home.helix-mobile-has-track .mobile-player-surface .rating-controls { display:grid !important; grid-template-columns:repeat(4,1fr); justify-items:center; }
+  .helix-mobile-home .mobile-player-surface .mobile-repeat-action { display:grid; place-items:center; position:absolute; bottom:0; right:0; width:25%; height:44px; background:none; border:0; box-shadow:none; color:var(--muted); padding:0; }
+  .mobile-repeat-action svg { width:24px; height:24px; stroke:currentColor; stroke-width:2; fill:none; }
+  .mobile-repeat-action[aria-pressed=true] { color:var(--accent); }
+  .helix-mobile-home.helix-mobile-has-track .mobile-player-surface .volume-row { display:none !important; }
+  .helix-mobile-home.helix-mobile-has-track .mobile-player-surface .scrub-input { height:6px !important; align-self:center; }
+  .helix-mobile-home .mobile-player-surface .scrub-input::-webkit-slider-thumb { width:13px; height:13px; }
+  .helix-mobile-home.helix-mobile-has-track .mobile-player-surface.mobile-lyrics-open .now-playing > .artwork { display:none !important; }
+  .mobile-lyrics-stage { width:100%; height:clamp(160px,39dvh,340px); display:flex; flex-direction:column; min-height:0; background:#0005; text-align:left; }
+  .mobile-lyrics-tabs { display:flex; justify-content:flex-end; gap:8px; flex:none; }
+  .mobile-lyrics-tabs button { background:transparent; border:0; border-radius:0; box-shadow:none; color:var(--muted); padding:6px 10px; }
+  .mobile-lyrics-tabs button[aria-pressed=true] { color:var(--accent-bright); border-bottom:2px solid var(--accent); }
+  .mobile-lyrics-scroll { flex:1; min-height:0; overflow:auto; overscroll-behavior:contain; padding:12px; scrollbar-width:thin; }
+  .mobile-lyrics-scroll p { font-size:clamp(1.2rem,5vw,1.9rem); line-height:1.32; font-weight:750; color:#fff8; margin:0 0 22px; }
+  .mobile-lyrics-scroll p.active { color:#fff; }
+  .mobile-lyrics-plain { white-space:pre-wrap; color:#fff; font-size:1.2rem; line-height:1.65; }
+  .mobile-lyrics-stage > small { text-align:right; color:#fffa; padding:4px 8px; }
+  .helix-mobile-library .station-grid-redesign > .station-card-redesign { height:auto !important; min-height:76px !important; max-height:none !important; grid-template-rows:auto !important; grid-auto-rows:auto !important; align-content:center !important; padding:9px 0 !important; }
+  .helix-mobile-library .station-card-redesign .station-art-wrap { grid-area:1 / 1 !important; align-self:center !important; width:56px !important; height:56px !important; }
+  .helix-mobile-library .station-card-redesign .station-card-body { grid-area:1 / 2 !important; align-self:center !important; height:auto !important; min-height:0 !important; max-height:none !important; justify-content:center !important; }
+  .helix-mobile-library .station-card-redesign .station-card-footer { min-height:0 !important; height:auto !important; }
+  .helix-mobile-library .station-card-body p { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .helix-mobile-library .station-toolbar-actions { flex-direction:row !important; flex-wrap:wrap; justify-content:flex-end !important; gap:8px !important; }
+  .helix-mobile-library .station-header-actions button { font-size:.76rem !important; padding:7px 10px !important; min-height:34px !important; border-radius:4px !important; box-shadow:none !important; }
+  .helix-mobile-library .station-toolbar select { font-size:.78rem; padding:5px 8px; min-height:32px; border-radius:4px; }
+  .helix-mobile-library .station-toolbar { margin:0 !important; }
+  .helix-mobile-shell .search-page-header { padding:0 !important; background:none !important; border:0 !important; box-shadow:none !important; }
+  .helix-mobile-shell .search-page-header h1 { font-size:1.4rem !important; margin:0 0 12px; }
+  .helix-mobile-shell .search-command { display:flex !important; align-items:center !important; gap:8px !important; padding:4px 10px !important; border-radius:4px !important; min-height:44px !important; grid-template-columns:none !important; }
+  .helix-mobile-shell .search-command input { flex:1; min-width:0 !important; width:100% !important; padding:6px 0 !important; font-size:16px !important; }
+  .helix-mobile-shell .search-command-icon { position:static !important; width:auto !important; flex:none; }
+  .helix-mobile-shell .search-command > button.primary { flex:none; padding:6px !important; min-width:40px !important; font-size:.72rem !important; border-radius:3px !important; box-shadow:none !important; }
+  .helix-mobile-shell .search-mode-row > p { display:none; }
+  .helix-mobile-shell .search-tabs { display:flex; gap:0; border-bottom:1px solid var(--border); }
+  .helix-mobile-shell .search-tabs button { border:0 !important; border-radius:0 !important; box-shadow:none !important; background:none !important; padding:10px 14px !important; }
+  .helix-mobile-shell .search-tabs button.active { border-bottom:2px solid var(--accent) !important; color:var(--accent-bright); }
+  .helix-mobile-shell .settings-page-header { padding:0 !important; background:none !important; box-shadow:none !important; border:0 !important; }
+  .helix-mobile-shell .settings-page-header h1 { font-size:1.5rem !important; }
+  .helix-mobile-shell .settings-page-header .eyebrow, .helix-mobile-shell .settings-page-header p { display:none; }
+  .helix-mobile-shell .settings-layout { display:block !important; }
+  .helix-mobile-shell.mobile-settings-index .settings-section-content { display:none !important; }
+  .helix-mobile-shell.mobile-settings-detail .settings-section-nav { display:none !important; }
+  .helix-mobile-shell .settings-section-nav { display:flex !important; flex-direction:column; gap:0 !important; width:100%; padding:0 !important; background:none !important; border:0 !important; }
+  .helix-mobile-shell .settings-section-nav button { display:flex; align-items:center; justify-content:space-between; width:100%; min-height:48px; padding:10px 6px !important; border:0 !important; border-bottom:1px solid var(--border) !important; border-radius:0 !important; background:none !important; color:var(--text) !important; box-shadow:none !important; }
+  .helix-mobile-shell .settings-section-nav button::after { content:'›'; color:var(--muted); }
+  .mobile-settings-back { background:none; border:0; color:var(--accent-bright); padding:8px 0; box-shadow:none; }
+  .helix-mobile-shell .settings-page-actions button { border-radius:4px !important; box-shadow:none !important; padding:8px 12px !important; }
+}
+
+/* Draft 3 — viewport-owned mobile shell. The header, scrolling region and
+   bottom controls each own their space. Never scroll the artwork player. */
+@media (max-width: 700px) {
+  html:has(.app-shell.helix-mobile-shell), body:has(.app-shell.helix-mobile-shell), #root:has(.app-shell.helix-mobile-shell) {
+    height:100%; min-height:0 !important; overflow:hidden !important; overscroll-behavior:none;
+  }
+  #root .app-shell.helix-mobile-shell:not(.app-shell-big-picture) {
+    --mobile-header-height:56px;
+    position:relative !important; height:100dvh !important; min-height:0 !important; max-height:100dvh !important;
+    padding:0 !important; margin:0 !important; overflow:hidden !important; box-sizing:border-box;
+  }
+  #root .app-shell.helix-mobile-shell.helix-mobile-library { --mobile-header-height:103px; }
+  #root .app-shell.helix-mobile-shell > .app-main-area {
+    position:absolute !important; inset:var(--mobile-header-height) 0 var(--helix-responsive-playbar-height) !important;
+    width:100% !important; height:auto !important; min-height:0 !important; max-height:none !important;
+    overflow-y:auto !important; overflow-x:hidden !important; overscroll-behavior-y:contain;
+    margin:0 !important; padding:0 !important; scrollbar-width:none;
+  }
+  #root .app-shell.helix-mobile-shell > .app-main-area > .dashboard-grid {
+    display:block !important; height:auto !important; min-height:0 !important; max-height:none !important; overflow:visible !important;
+  }
+  #root .app-shell.helix-mobile-shell .dashboard-grid > .dashboard-content-card {
+    height:auto !important; min-height:0 !important; max-height:none !important; padding:12px 14px 20px !important; overflow:visible !important;
+  }
+  #root .app-shell.helix-mobile-shell.helix-mobile-home.helix-mobile-has-track > .app-main-area { overflow:hidden !important; pointer-events:none; }
+  /* Fixed queue remains interactive when its drawer is open; queue layout is untouched. */
+  #root .helix-mobile-home.helix-mobile-has-track .dashboard-grid > :is(.queue-panel,.queue-panel-redesign) { pointer-events:auto; }
+  #root .helix-mobile-shell .mobile-page-header {
+    position:fixed; inset:0 0 auto; height:var(--mobile-header-height); z-index:79;
+    background:var(--bg); border-bottom:1px solid var(--border-soft); box-sizing:border-box;
+    display:flex; flex-direction:column;
+  }
+  #root .helix-mobile-shell .mobile-page-header h1 {
+    height:56px; min-height:56px; display:flex; align-items:center; padding:0 58px; margin:0;
+    font-size:1.35rem; line-height:1.1; font-weight:700; overflow:hidden;
+  }
+  #root .helix-mobile-shell .mobile-page-header .mobile-library-tabs { height:47px; min-height:47px; margin:0; }
+  #root .helix-mobile-shell .mobile-page-header .mobile-library-tabs > a { display:grid; place-items:center; padding:0 2px; }
+  #root .helix-mobile-shell .shell-panel-toggle { top:7px !important; background:transparent !important; }
+  #root .helix-mobile-shell .shell-panel-toggle::before, #root .helix-mobile-shell .shell-panel-toggle::after { box-shadow:none !important; }
+  #root .helix-mobile-shell.mobile-page-search .search-page-header h1, #root .helix-mobile-shell.mobile-page-settings .settings-page-header h1 { display:none !important; }
+  #root .helix-mobile-shell .mobile-empty-home { margin-top:clamp(10px,6dvh,48px); }
+
+  /* The same mounted audio controls and playback handlers remain in use.
+     Flatten only their visual wrappers, so available height is allocated to
+     the artwork/lyrics row AFTER all necessary controls are measured. */
+  #root .app-shell.helix-mobile-shell.helix-mobile-home.helix-mobile-has-track > footer.mobile-player-surface {
+    display:grid !important; grid-template-columns:minmax(0,1fr) !important;
+    grid-template-rows:minmax(0,1fr) auto auto auto auto auto !important;
+    grid-auto-rows:auto; align-content:stretch !important; justify-content:stretch !important;
+    align-items:center !important; justify-items:stretch !important;
+    inset:0 0 var(--mobile-nav-height) !important;
+    height:calc(100dvh - var(--mobile-nav-height)) !important;
+    max-height:calc(100dvh - var(--mobile-nav-height)) !important;
+    min-height:0 !important; box-sizing:border-box !important;
+    padding:54px clamp(14px,4.6vw,24px) clamp(8px,2dvh,20px) !important;
+    gap:clamp(5px,1dvh,10px) !important;
+    overflow:hidden !important; overscroll-behavior:none;
+  }
+  #root .helix-mobile-home .mobile-player-surface .mobile-player-backdrop {
+    position:absolute !important; inset:-36px !important; width:auto !important; height:auto !important; max-height:none !important;
+    opacity:.6 !important; filter:blur(34px) brightness(.8) !important; transform:none !important;
+    mask-image:none !important; z-index:-2 !important;
+  }
+  #root .helix-mobile-home .mobile-player-surface::after {
+    position:absolute !important; inset:0 !important; width:100%; height:100%; z-index:-1 !important;
+    background:linear-gradient(180deg,rgba(0,0,0,.18),rgba(0,0,0,.48) 58%,rgba(0,0,0,.72)) !important;
+  }
+  #root .app-shell.helix-mobile-home.helix-mobile-has-track > .mobile-player-surface > .now-playing,
+  #root .app-shell.helix-mobile-home.helix-mobile-has-track > .mobile-player-surface > .audio-player {
+    display:contents !important; position:static !important; transform:none !important;
+  }
+  #root .helix-mobile-home .mobile-player-surface .mobile-art-stage {
+    grid-column:1/-1; grid-row:1; display:grid; place-items:center;
+    min-height:0; min-width:0; width:100%; height:100%; container-type:size; z-index:1;
+  }
+  #root .helix-mobile-home .mobile-player-surface .mobile-art-stage > .artwork {
+    width:min(100cqw,100cqh,420px) !important; height:min(100cqw,100cqh,420px) !important;
+    min-width:0 !important; min-height:0 !important; max-width:100% !important; max-height:100% !important;
+    aspect-ratio:1; margin:0 !important; border-radius:8px; box-shadow:0 12px 32px #0006;
+  }
+  #root .helix-mobile-home .mobile-player-surface .mobile-art-stage .artwork img { width:100% !important; height:100% !important; object-fit:cover; }
+  #root .helix-mobile-home .mobile-player-surface .now-playing-info {
+    grid-row:2; grid-column:1/-1; width:100% !important; max-width:none !important; min-width:0 !important;
+    margin:0 !important; padding:0 !important; text-align:center !important; transform:none !important; z-index:1;
+  }
+  #root .helix-mobile-home .mobile-player-surface .now-playing-info .title {
+    margin:0 0 3px !important; font-size:clamp(1.12rem,4.9vw,1.75rem) !important; line-height:1.16; color:var(--text);
+  }
+  #root .helix-mobile-home .mobile-player-surface .now-playing-info .now-playing-meta {
+    display:block !important; width:100% !important; max-width:none !important; min-width:0 !important;
+    text-align:center !important; font-size:.9rem !important; margin:0 !important; line-height:1.3;
+  }
+  #root .helix-mobile-home .mobile-player-surface .now-playing-meta .artist-inline-link:not(.album-inline-link) {
+    display:inline-block !important; width:auto !important; max-width:100% !important; min-width:0 !important;
+    margin:0 !important; text-align:center !important; vertical-align:middle; float:none !important;
+  }
+  #root .helix-mobile-home .mobile-player-surface .mobile-track-details { grid-row:3; grid-column:1/-1; gap:3px; z-index:1; }
+  #root .helix-mobile-home .mobile-player-surface .mobile-track-details > button { min-height:34px; padding:5px 12px; box-shadow:none !important; }
+  #root .app-shell.helix-mobile-home.helix-mobile-has-track .mobile-player-surface .rating-controls {
+    grid-row:4; grid-column:1/-1; position:static !important; transform:none !important;
+    display:grid !important; grid-template-columns:repeat(4,minmax(0,1fr)) !important;
+    width:100% !important; justify-items:center; align-items:center; gap:0 !important; margin:0 !important; z-index:2;
+  }
+  #root .helix-mobile-home .mobile-player-surface .rating-controls > button {
+    position:static !important; inset:auto !important; transform:none !important; display:grid !important; place-items:center;
+    width:44px !important; height:40px !important; min-width:44px !important; margin:0 !important;
+    background:transparent !important; border:0 !important; border-radius:0 !important; box-shadow:none !important; padding:5px !important;
+  }
+  #root .helix-mobile-home .mobile-player-surface .rating-controls > button[aria-pressed=true] { color:var(--accent-bright) !important; }
+  #root .helix-mobile-home .mobile-player-surface .rating-controls > button svg { width:23px; height:23px; }
+  #root .app-shell.helix-mobile-home.helix-mobile-has-track .mobile-player-surface .scrub-row {
+    grid-column:1/-1 !important; grid-row:5 !important; grid-template-rows:20px auto !important;
+    position:static !important; transform:none !important; opacity:1 !important; color:var(--text) !important;
+    z-index:2; align-self:center !important; line-height:1.25;
+  }
+  #root .helix-mobile-home .mobile-player-surface .scrub-row > span { color:var(--text) !important; opacity:1 !important; font-size:.76rem; }
+  #root .app-shell.helix-mobile-home .mobile-player-surface .scrub-row .scrub-input {
+    appearance:auto !important; -webkit-appearance:auto !important; height:16px !important; min-height:16px; opacity:1 !important;
+    filter:none !important; accent-color:var(--accent-bright,var(--accent)) !important; cursor:pointer;
+  }
+  #root .app-shell.helix-mobile-home.helix-mobile-has-track .mobile-player-surface .transport-stack {
+    grid-column:1/-1 !important; grid-row:6 !important; position:static !important; transform:none !important;
+    align-self:center !important; justify-self:stretch !important; min-height:0 !important; height:auto !important;
+    margin:0 !important; z-index:2;
+  }
+  #root .app-shell.helix-mobile-home .mobile-player-surface .transport {
+    --mobile-main-control:clamp(54px,9dvh,72px);
+    display:grid !important; grid-template-columns:minmax(0,1fr) var(--mobile-main-control) minmax(0,1fr) !important;
+    gap:clamp(10px,4vw,22px) !important; align-items:center; justify-items:center;
+  }
+  #root .app-shell.helix-mobile-home .mobile-player-surface .transport .transport-main { width:var(--mobile-main-control) !important; height:var(--mobile-main-control) !important; min-width:var(--mobile-main-control) !important; box-shadow:0 0 26px var(--accent-shadow) !important; }
+  #root .app-shell.helix-mobile-home .mobile-player-surface .transport .transport-previous { justify-self:end !important; }
+  #root .app-shell.helix-mobile-home .mobile-player-surface .transport .transport-next { justify-self:start !important; }
+  #root .helix-mobile-home .mobile-player-surface .audio-error { grid-column:1/-1 !important; grid-row:7 !important; font-size:.72rem; z-index:2; }
+  #root .helix-mobile-home .mobile-player-surface :is(.volume-row,.transport-repeat,.ytmusic-utility-repeat) { display:none !important; }
+
+  /* Lyrics is an alternate full-screen presentation, not a box occupying
+     the album artwork slot while all other track details remain below it. */
+  #root .app-shell.helix-mobile-shell.helix-mobile-home.helix-mobile-has-track > footer.mobile-player-surface.mobile-lyrics-open {
+    grid-template-columns:44px minmax(0,1fr) 44px !important;
+    grid-template-rows:minmax(0,1fr) auto auto !important;
+  }
+  #root .helix-mobile-home .mobile-player-surface.mobile-lyrics-open::after { background:linear-gradient(180deg,#0007,#0009 60%,#000c) !important; }
+  #root .helix-mobile-home .mobile-player-surface.mobile-lyrics-open .now-playing-info { display:none !important; }
+  #root .helix-mobile-home .mobile-player-surface .mobile-lyrics-stage {
+    grid-column:1/-1; grid-row:1; height:100% !important; min-height:0 !important; max-height:none !important;
+    display:flex; flex-direction:column; background:transparent !important; color:#fff; padding:0; margin:0; z-index:1;
+  }
+  #root .helix-mobile-home .mobile-lyrics-header { display:flex; align-items:center; justify-content:space-between; gap:8px; flex:none; border-bottom:1px solid #ffffff15; padding:4px 0 10px; }
+  #root .helix-mobile-home .mobile-lyrics-track { flex:1; min-width:0; display:flex; flex-direction:column; gap:3px; }
+  #root .helix-mobile-home .mobile-lyrics-track strong { font-size:.92rem; line-height:1.2; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  #root .helix-mobile-home .mobile-lyrics-track span { font-size:.76rem; opacity:.65; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  #root .helix-mobile-home .mobile-lyrics-tabs { gap:0; flex:none; }
+  #root .helix-mobile-home .mobile-lyrics-tabs button { padding:9px 7px; font-size:.77rem; }
+  #root .helix-mobile-home .mobile-lyrics-scroll { flex:1; min-height:0; padding:clamp(8px,2dvh,20px) 0; scrollbar-width:none; overscroll-behavior:contain; overflow:auto; mask-image:linear-gradient(to bottom,transparent,black 7%,black 93%,transparent); }
+  #root .helix-mobile-home .mobile-lyrics-scroll::-webkit-scrollbar { display:none; }
+  #root .helix-mobile-home .mobile-lyrics-scroll p { color:#ffffff55; font-size:clamp(1.25rem,5.7vw,2.1rem); line-height:1.3; margin:0 0 clamp(18px,3dvh,32px); font-weight:700; overflow-wrap:anywhere; font-family:var(--font-lyrics,var(--font-ui)) !important; }
+  #root .helix-mobile-home .mobile-lyrics-scroll p.active { color:#fff; }
+  #root .helix-mobile-home .mobile-lyrics-plain { font-family:var(--font-lyrics,var(--font-ui)) !important; font-size:clamp(1.1rem,4.8vw,1.65rem); }
+  #root .helix-mobile-home .mobile-lyrics-stage > small { flex:none; padding:3px 0; font-size:.65rem; color:#ffffff80; }
+  #root .app-shell.helix-mobile-home.helix-mobile-has-track .mobile-player-surface.mobile-lyrics-open .scrub-row { grid-row:2 !important; }
+  #root .app-shell.helix-mobile-home.helix-mobile-has-track .mobile-player-surface.mobile-lyrics-open .transport-stack { grid-row:3 !important; }
+  #root .app-shell.helix-mobile-home.helix-mobile-has-track .mobile-player-surface.mobile-lyrics-open .rating-controls {
+    grid-row:3 !important; grid-column:1 !important; justify-self:start; width:44px !important; display:flex !important; z-index:3;
+  }
+  #root .helix-mobile-home .mobile-player-surface.mobile-lyrics-open .rating-controls .rating-button { display:none !important; }
+  #root .helix-mobile-home .mobile-player-surface.mobile-lyrics-open .rating-controls .lyrics-launch { border:1px solid var(--accent-border) !important; border-radius:50% !important; }
+  #root .helix-mobile-home .mobile-player-surface.mobile-lyrics-open .audio-error { grid-row:4 !important; }
+
+  /* Browsing screens: explicitly allocate each result's text and actions
+     rather than relying on the desktop table's implicit grid rows. */
+  #root .helix-mobile-shell .search-redesign :is(.search-song-row,.search-album-card).search-shared-result-row {
+    display:grid !important; grid-template-columns:44px minmax(0,1fr) 90px !important; grid-template-rows:auto !important;
+    grid-auto-rows:auto !important; align-items:center !important; align-content:center !important;
+    gap:8px !important; padding:9px 0 !important; min-height:64px !important; height:auto !important; max-height:none !important;
+    overflow:visible !important; background:transparent !important; border:0 !important; border-bottom:1px solid var(--border-soft) !important; border-radius:0 !important;
+  }
+  #root .helix-mobile-shell .search-redesign :is(.search-song-row,.search-album-card).search-shared-result-row > .artwork {
+    grid-area:1/1 !important; width:44px !important; height:44px !important; min-width:0 !important; min-height:0 !important; margin:0 !important;
+  }
+  #root .helix-mobile-shell .search-redesign :is(.search-song-row,.search-album-card).search-shared-result-row > :is(.song-title-cell,.album-card-body) {
+    grid-area:1/2 !important; position:static !important; min-width:0 !important; width:100% !important; overflow:hidden !important; margin:0 !important; padding:0 !important;
+  }
+  #root .helix-mobile-shell .search-redesign :is(.song-title-cell,.album-card-body) > strong { font-size:.87rem !important; display:block; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+  #root .helix-mobile-shell .search-redesign :is(.song-meta-line,.album-card-body > span) { font-size:.72rem !important; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+  #root .helix-mobile-shell .search-redesign :is(.search-song-row,.search-album-card).search-shared-result-row > :is(.badge,.song-duration) { display:none !important; }
+  #root .helix-mobile-shell .search-redesign :is(.search-song-row,.search-album-card).search-shared-result-row > .search-row-actions {
+    grid-area:1/3 !important; position:static !important; inset:auto !important; transform:none !important; margin:0 !important; padding:0 !important;
+    display:grid !important; grid-template-columns:repeat(3,30px) !important; grid-template-rows:1fr !important; gap:0 !important;
+    width:90px !important; min-width:90px !important; height:auto !important; align-items:center; justify-content:end !important; overflow:visible !important;
+  }
+  #root .helix-mobile-shell .search-redesign .search-row-actions > :is(button,.search-row-icon-spacer) {
+    grid-area:auto !important; position:relative !important; inset:auto !important; transform:none !important;
+    width:30px !important; min-width:30px !important; height:40px !important; min-height:40px !important; margin:0 !important; padding:0 !important;
+  }
+  #root .helix-mobile-shell .search-redesign .search-row-actions button::after { display:none !important; }
+  #root .helix-mobile-shell .search-redesign .search-table-section .search-column-heading { display:none !important; }
+  #root .helix-mobile-shell .search-redesign .top-result-card {
+    display:grid !important; grid-template-columns:66px minmax(0,1fr) !important; gap:10px !important; padding:10px 0 !important;
+    background:none !important; box-shadow:none !important; border:0 !important; border-bottom:1px solid var(--border) !important; border-radius:0 !important; min-height:0 !important;
+  }
+  #root .helix-mobile-shell .search-redesign .top-result-card .artwork { width:66px !important; height:66px !important; min-width:0 !important; }
+  #root .helix-mobile-shell .search-redesign .top-result-copy { min-width:0; gap:5px !important; padding:0 !important; }
+  #root .helix-mobile-shell .search-redesign .top-result-copy h2 { font-size:1rem !important; line-height:1.25; margin:0 !important; overflow-wrap:anywhere; }
+  #root .helix-mobile-shell .search-redesign .top-result-copy p { font-size:.75rem !important; line-height:1.3; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; margin:0 !important; }
+  #root .helix-mobile-shell .search-redesign .top-result-actions { display:flex !important; flex-wrap:wrap; gap:6px !important; margin:0 !important; }
+  #root .helix-mobile-shell .search-redesign .top-result-actions :is(button,.button-link) { min-height:34px !important; padding:5px 8px !important; font-size:.74rem !important; border-radius:4px !important; box-shadow:none !important; }
+  #root .helix-mobile-shell .search-redesign .result-kind { font-size:.62rem !important; }
+  #root .helix-mobile-shell .search-redesign .search-mode-row .search-tabs .tab-button { border:0 !important; border-radius:0 !important; box-shadow:none !important; background:transparent !important; }
+  #root .helix-mobile-shell .search-redesign .search-mode-row .search-tabs .tab-button.active { border-bottom:2px solid var(--accent) !important; }
+
+  /* Keep existing history filters and actions available, but don't force
+     them to occupy the first screen. */
+  #root .helix-mobile-shell .mobile-history-filter-toggle { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 0 8px auto; min-height:36px; background:none; border:1px solid var(--border); border-radius:4px; box-shadow:none; font-size:.8rem; }
+  #root .helix-mobile-shell.mobile-history-collapsed .history-filter-toolbar { display:none !important; }
+  #root .helix-mobile-shell .history-page-v2 { padding:0 !important; gap:8px !important; }
+  #root .helix-mobile-shell .history-page-header { margin:0 !important; padding:0 0 8px !important; min-height:0 !important; display:flex !important; align-items:center; justify-content:space-between; }
+  #root .helix-mobile-shell .history-page-header .eyebrow { display:none; }
+  #root .helix-mobile-shell .history-page-header h1 { font-size:1.1rem !important; margin:0 !important; }
+  #root .helix-mobile-shell .history-page-header .history-page-count { font-size:.78rem !important; }
+  #root .helix-mobile-shell .history-page-count strong { font-size:1rem !important; }
+  #root .helix-mobile-shell .history-table .history-table-row { display:grid !important; grid-template-columns:minmax(0,1fr) auto !important; grid-template-rows:auto !important; align-items:center !important; gap:6px !important; padding:8px 0 !important; min-height:60px !important; height:auto !important; }
+  #root .helix-mobile-shell .history-table-row .history-track-cell { grid-area:1/1 !important; display:flex !important; align-items:center; gap:8px; min-width:0; }
+  #root .helix-mobile-shell .history-track-cell > .artwork { width:42px !important; height:42px !important; flex:0 0 42px; }
+  #root .helix-mobile-shell .history-track-cell > div { min-width:0; overflow:hidden; }
+  #root .helix-mobile-shell .history-track-cell strong, #root .helix-mobile-shell .history-track-cell > div > span { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:.81rem; }
+  #root .helix-mobile-shell .history-track-cell > div > span { font-size:.72rem; }
+  #root .helix-mobile-shell .history-table-row > :is(.history-source-badge,.history-result-cell,.history-duration-cell,.history-date-cell,.history-station-cell) { display:none !important; }
+  #root .helix-mobile-shell .history-table-row .history-row-actions-v2 { grid-area:1/2 !important; display:flex !important; gap:0 !important; position:static !important; width:auto !important; margin:0 !important; padding:0 !important; }
+  #root .helix-mobile-shell .history-row-actions-v2 .history-icon-action { display:grid !important; place-items:center; width:34px !important; min-width:34px !important; height:40px !important; padding:0 !important; border:0 !important; box-shadow:none !important; background:none !important; }
+  #root .helix-mobile-shell .history-row-actions-v2 .history-icon-action span { display:none !important; }
+  #root .helix-mobile-shell .history-row-actions-v2 .history-icon-action svg { width:20px; height:20px; }
+  #root .helix-mobile-shell .playlists-library-header { display:flex !important; align-items:center !important; justify-content:space-between !important; gap:8px !important; padding:0 0 10px !important; margin:0 0 8px !important; min-height:0 !important; }
+  #root .helix-mobile-shell .playlists-library-header h1 { font-size:1.1rem !important; margin:0 !important; }
+  #root .helix-mobile-shell .playlists-library-header p { display:none !important; }
+  #root .helix-mobile-shell .playlists-library-header-actions { display:flex !important; align-items:center; justify-content:flex-end; gap:8px; margin:0 !important; }
+  #root .helix-mobile-shell .playlists-library-count { font-size:.72rem; }
+  #root .helix-mobile-shell .playlists-new-button { font-size:.76rem !important; min-height:34px !important; padding:5px 8px !important; border-radius:4px !important; }
+  /* Move station play out of the artwork. Existing station card still owns
+     the action and menu; don't change its behavior. */
+  #root .helix-mobile-library .station-grid-redesign > .station-card-redesign { position:relative !important; grid-template-columns:56px minmax(0,1fr) !important; gap:10px !important; }
+  #root .helix-mobile-library .station-card-redesign .station-art-wrap { position:static !important; overflow:visible !important; }
+  #root .helix-mobile-library .station-card-redesign .station-floating-play { position:absolute !important; inset:50% 38px auto auto !important; transform:translateY(-50%) !important; width:32px !important; height:40px !important; min-width:32px !important; color:var(--accent-bright) !important; background:none !important; border:0 !important; box-shadow:none !important; font-size:1rem !important; }
+  #root .helix-mobile-library .station-card-redesign .station-card-body { padding-right:72px !important; }
+  #root .helix-mobile-library .station-card-redesign .station-type-badge { text-transform:none !important; letter-spacing:0 !important; font-weight:500 !important; }
+}
+@media (max-width:700px) and (max-height:620px) {
+  #root .app-shell.helix-mobile-shell.helix-mobile-home.helix-mobile-has-track > footer.mobile-player-surface { padding-top:48px !important; gap:4px !important; padding-bottom:6px !important; }
+  #root .helix-mobile-home .mobile-player-surface .now-playing-info .title { font-size:1.05rem !important; }
+  #root .helix-mobile-home .mobile-player-surface .rating-controls > button { height:34px !important; }
+  #root .helix-mobile-home .mobile-player-surface .mobile-track-details { font-size:.72rem; }
+}
+@media (max-width:700px) {
+  #root .app-shell.helix-mobile-home .mobile-player-surface .scrub-row .scrub-input {
+    appearance:none !important; -webkit-appearance:none !important; background:transparent !important;
+    padding:0 !important; border:0 !important; box-shadow:none !important; margin:0 !important;
+  }
+  #root .helix-mobile-home .mobile-player-surface .scrub-row .scrub-input::-webkit-slider-runnable-track {
+    height:3px !important; border:0 !important; border-radius:0 !important;
+    background:linear-gradient(to right,var(--accent-bright) 0 var(--mobile-progress,0%),#ffffff42 var(--mobile-progress,0%) 100%) !important;
+  }
+  #root .helix-mobile-home .mobile-player-surface .scrub-row .scrub-input::-webkit-slider-thumb {
+    -webkit-appearance:none; width:13px !important; height:13px !important; margin-top:-5px !important;
+    background:var(--accent-bright) !important; border:0 !important; border-radius:50% !important; box-shadow:0 0 10px var(--accent-shadow) !important;
+  }
+  #root .helix-mobile-home .mobile-player-surface .scrub-row .scrub-input::-moz-range-track { height:3px; background:#ffffff42; }
+  #root .helix-mobile-home .mobile-player-surface .scrub-row .scrub-input::-moz-range-progress { height:3px; background:var(--accent-bright); }
+  #root .helix-mobile-home .mobile-player-surface .scrub-row .scrub-input::-moz-range-thumb { width:13px; height:13px; background:var(--accent-bright); border:0; }
+  #root .helix-mobile-home .mobile-lyrics-scroll { scroll-behavior:smooth; }
+  #root .helix-mobile-home .mobile-lyrics-scroll.is-synced { container-type:size; }
+  #root .helix-mobile-home .mobile-lyrics-scroll.is-synced::before,
+  #root .helix-mobile-home .mobile-lyrics-scroll.is-synced::after { content:''; display:block; height:35cqh; }
+}
+@media (max-width:700px) and (prefers-reduced-motion:reduce) {
+  #root .helix-mobile-home .mobile-lyrics-scroll { scroll-behavior:auto; }
+}
+@media (max-width:700px) {
+  #root .app-shell.helix-mobile-shell.helix-mobile-home.helix-mobile-has-track > footer.mobile-player-surface { overflow:clip !important; }
+  #root .helix-mobile-home .mobile-player-surface .mobile-player-backdrop { inset:0 !important; transform:none !important; clip-path:inset(0); }
+}
+
+/* Draft 4: a full-width, gesture-driven mobile queue. No desktop rules. */
+.mobile-queue-sheet, .mobile-queue-handle { display:none; }
+@media (max-width:700px) {
+  #root .app-shell.helix-mobile-shell { --mq-footer-height:var(--mobile-nav-height); --mq-handle-height:38px; }
+  #root .app-shell.helix-mobile-shell.helix-mobile-has-track { --mq-footer-height:calc(var(--mobile-nav-height) + var(--mobile-mini-height)); }
+  #root .app-shell.helix-mobile-shell.helix-mobile-home.helix-mobile-has-track > footer.mobile-player-surface {
+    padding-bottom:calc(var(--mq-handle-height) + 4px) !important;
+  }
+  #root .helix-mobile-home > .mobile-queue-handle {
+    display:flex; position:fixed; z-index:74; inset:auto 0 var(--mobile-nav-height); width:100%; height:var(--mq-handle-height);
+    flex-direction:column; justify-content:center; align-items:center; gap:2px; padding:0 0 4px;
+    background:transparent; border:0; border-radius:0; box-shadow:none; color:var(--muted); font-size:.72rem;
+    touch-action:none; user-select:none; -webkit-user-select:none; transform:none;
+  }
+  #root .helix-mobile-shell :is(.mobile-queue-handle,.mq-close-handle) svg { width:24px; height:12px; flex:none; }
+  #root .helix-mobile-shell.mobile-queue-open .shell-responsive-controls { visibility:hidden; }
+  #root .helix-mobile-shell.mobile-queue-open > .mobile-queue-handle { visibility:hidden; }
+  #root .helix-mobile-shell > .mobile-queue-sheet {
+    display:flex; flex-direction:column; position:fixed; inset:0 0 var(--mq-footer-height); z-index:100;
+    width:100%; min-width:0; min-height:0; box-sizing:border-box; padding:0; margin:0;
+    background:var(--queue-bg,var(--surface)); color:var(--text); border:0; border-radius:0;
+    transform:translateY(calc(100% + var(--mq-footer-height))); visibility:hidden; pointer-events:none;
+    transition:transform 260ms cubic-bezier(.2,.75,.2,1), visibility 0s linear 260ms;
+    overflow:hidden; overscroll-behavior:contain; box-shadow:0 -12px 35px #0005;
+  }
+  #root .helix-mobile-shell > .mobile-queue-sheet.mq-open,
+  #root .helix-mobile-shell > .mobile-queue-sheet.mq-gesture { visibility:visible; transition-delay:0s; }
+  #root .helix-mobile-shell > .mobile-queue-sheet.mq-open { transform:translateY(0); pointer-events:auto; }
+  #root .helix-mobile-shell > .mobile-queue-sheet.mq-gesture { transition:none; }
+  /* Keep the mini-player and nav above the animated sheet during the handoff. */
+  #root .helix-mobile-shell > :is(.mobile-bottom-nav,.mobile-mini-player) { z-index:105; }
+  #root .helix-mobile-shell .mq-header { flex:none; padding:0 14px 8px; border-bottom:1px solid var(--border-soft); }
+  #root .helix-mobile-shell .mq-close-handle { display:grid; place-items:center; width:100%; height:28px; padding:0; border:0; background:none; box-shadow:none; color:var(--muted); touch-action:none; user-select:none; -webkit-user-select:none; }
+  #root .helix-mobile-shell .mq-heading { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  #root .helix-mobile-shell .mq-heading h2 { margin:0; font-size:1.25rem; }
+  #root .helix-mobile-shell .mq-clear { background:none; border:1px solid var(--border); border-radius:4px; box-shadow:none; color:var(--muted); font-size:.78rem; min-height:36px; padding:6px 12px; }
+  #root .helix-mobile-shell .mq-station { display:flex; align-items:center; gap:8px; padding:9px 14px; border-bottom:1px solid var(--border-soft); font-size:.73rem; color:var(--muted); }
+  #root .helix-mobile-shell .mq-station strong { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--text); }
+  #root .helix-mobile-shell .mq-now { flex:none; padding:8px 14px 0; border-bottom:1px solid var(--border-soft); }
+  #root .helix-mobile-shell .mobile-queue-sheet h3 { color:var(--muted); font-size:.73rem; font-weight:600; margin:0; }
+  #root .helix-mobile-shell .mq-list { flex:1 1 0; min-height:0; overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain; padding:0 14px; scrollbar-width:thin; touch-action:pan-y; }
+  #root .helix-mobile-shell .mq-section-heading { display:flex; align-items:center; justify-content:space-between; padding:12px 0 5px; color:var(--muted); font-size:.72rem; }
+  #root .helix-mobile-shell .mq-row { display:flex; align-items:center; gap:0; min-height:63px; border-bottom:1px solid var(--border-soft); background:transparent; }
+  #root .helix-mobile-shell .mq-row:last-child { border-bottom:0; }
+  #root .helix-mobile-shell .mq-row.mq-dragging { background:var(--accent-soft); outline:1px solid var(--accent-border); }
+  #root .helix-mobile-shell .mq-track { display:flex; flex:1 1 0; align-items:center; gap:10px; width:auto; min-width:0; padding:8px 0; text-align:left; background:none; color:var(--text); border:0; border-radius:0; box-shadow:none; transform:none; }
+  #root .helix-mobile-shell .mq-track > .artwork { width:46px !important; height:46px !important; flex:0 0 46px !important; min-width:0 !important; margin:0 !important; }
+  #root .helix-mobile-shell .mq-copy { display:flex; flex-direction:column; gap:3px; min-width:0; overflow:hidden; }
+  #root .helix-mobile-shell .mq-copy strong, #root .helix-mobile-shell .mq-copy small { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; line-height:1.25; }
+  #root .helix-mobile-shell .mq-copy strong { font-size:.86rem; font-weight:600; }
+  #root .helix-mobile-shell .mq-copy small { color:var(--muted); font-size:.74rem; }
+  #root .helix-mobile-shell .mq-current .mq-copy strong, #root .helix-mobile-shell .mq-playing { color:var(--accent-bright); }
+  #root .helix-mobile-shell .mq-playing { font-size:.72rem; flex:none; letter-spacing:1px; }
+  #root .helix-mobile-shell :is(.mq-remove,.mq-grip) { display:grid; place-items:center; width:40px; height:44px; min-width:40px; flex:0 0 40px; padding:0; color:var(--muted); background:none; border:0; border-radius:0; box-shadow:none; transform:none; font-size:1.25rem; }
+  #root .helix-mobile-shell .mq-grip { touch-action:none; cursor:grab; user-select:none; -webkit-user-select:none; }
+  #root .helix-mobile-shell .mq-summary { flex:none; padding:11px 14px; border-top:1px solid var(--border-soft); color:var(--muted); font-size:.75rem; background:var(--queue-bg,var(--surface)); }
+  #root .helix-mobile-shell .mq-earlier summary { cursor:pointer; padding:12px 0; color:var(--muted); font-size:.75rem; }
+  #root .helix-mobile-shell :is(.mq-error,.mq-empty) { margin:0; padding:10px 14px; font-size:.78rem; color:var(--muted); }
+  #root .helix-mobile-shell .mq-error { color:var(--danger); }
+
+  /* Featured result: one compact identity row and a full-width action row.
+     display:contents keeps the original React action handlers and DOM. */
+  #root .helix-mobile-shell .search-redesign .search-top-result { gap:6px !important; margin:0 !important; padding:0 !important; }
+  #root .helix-mobile-shell .search-redesign .top-result-card {
+    grid-template-columns:76px minmax(0,1fr) !important; grid-template-rows:auto auto auto auto auto !important;
+    column-gap:12px !important; row-gap:3px !important; align-items:center !important; padding:8px 0 12px !important;
+    height:auto !important; max-height:none !important; overflow:visible !important; position:relative !important;
+  }
+  #root .helix-mobile-shell .search-redesign .top-result-card > .artwork { grid-area:1/1/5/2 !important; align-self:center !important; width:76px !important; height:76px !important; margin:0 !important; }
+  #root .helix-mobile-shell .search-redesign .top-result-copy { display:contents !important; }
+  #root .helix-mobile-shell .search-redesign .top-result-copy > .result-kind { grid-area:1/2 !important; justify-self:start; background:none !important; padding:0 !important; border:0 !important; color:var(--muted); text-transform:none; letter-spacing:0; }
+  #root .helix-mobile-shell .search-redesign .top-result-copy > h2 { grid-area:2/2 !important; font-size:1.04rem !important; line-height:1.25 !important; }
+  #root .helix-mobile-shell .search-redesign .top-result-copy > p { grid-area:3/2 !important; font-size:.75rem !important; -webkit-line-clamp:2; }
+  #root .helix-mobile-shell .search-redesign .top-result-library-state { grid-area:4/2 !important; margin:0 !important; padding:0 !important; }
+  #root .helix-mobile-shell .search-redesign .top-result-library-state .badge { background:none !important; border:0 !important; padding:0 !important; font-size:.68rem !important; letter-spacing:0 !important; text-transform:none !important; }
+  #root .helix-mobile-shell .search-redesign .top-result-actions { grid-area:5/1/6/3 !important; display:grid !important; grid-template-columns:repeat(2,minmax(0,1fr)) !important; gap:6px !important; width:100% !important; max-width:none !important; justify-content:stretch !important; margin:7px 0 0 !important; padding:0 !important; position:static !important; }
+  #root .helix-mobile-shell .search-redesign .top-result-actions > :is(button,.button-link) { width:100% !important; min-width:0 !important; height:auto !important; min-height:40px !important; padding:6px 4px !important; font-size:.75rem !important; margin:0 !important; text-align:center; white-space:normal !important; }
+  /* The existing playlist grid remains; only the play affordance changes. */
+  #root .helix-mobile-shell .playlists-library-header > div:first-child { display:none !important; }
+  #root .helix-mobile-shell .playlists-library-header .playlists-library-header-actions { width:100%; justify-content:space-between !important; }
+  #root .helix-mobile-shell .playlist-library-art-wrap { position:relative !important; }
+  #root .helix-mobile-shell .playlist-library-art-wrap > .playlist-library-play {
+    position:absolute !important; inset:auto 7px 7px auto !important; transform:none !important;
+    display:grid !important; place-items:center; width:38px !important; height:38px !important; min-width:38px !important; padding:0 !important;
+    background:var(--accent) !important; color:var(--accent-contrast,#fff) !important; border:0 !important; border-radius:50% !important;
+    box-shadow:0 2px 7px #0007 !important; opacity:1 !important; font-size:1rem !important; line-height:1 !important;
+  }
+}
+@media (max-width:700px) and (max-height:620px) {
+  #root .app-shell.helix-mobile-shell { --mq-handle-height:32px; }
+  #root .app-shell.helix-mobile-shell.helix-mobile-home.helix-mobile-has-track > footer.mobile-player-surface { padding-bottom:calc(var(--mq-handle-height) + 2px) !important; }
+}
+@media (max-width:700px) and (prefers-reduced-motion:reduce) {
+  #root .helix-mobile-shell > .mobile-queue-sheet { transition:none; }
+}
+
+/* Draft 5: generous gesture targets, one chronological scrolling queue. */
+@media (max-width:700px) {
+  #root .app-shell.helix-mobile-shell { --mq-handle-height:56px; }
+  #root .app-shell.helix-mobile-shell.helix-mobile-home.helix-mobile-has-track > footer.mobile-player-surface {
+    padding-top:48px !important;
+    padding-bottom:calc(var(--mq-handle-height) + 8px) !important;
+  }
+  #root .helix-mobile-home > .mobile-queue-handle { padding:12px 0 4px; }
+  #root .helix-mobile-shell .mq-header { padding:0 14px 8px; }
+  #root .helix-mobile-shell .mq-close-handle { height:50px; }
+  #root .helix-mobile-shell .mq-list { overflow-anchor:none; scroll-behavior:auto; }
+  #root .helix-mobile-shell .mq-now { padding:8px 0 0; }
+  #root .helix-mobile-shell .mq-now .mq-row { margin-top:4px; }
+  #root .helix-mobile-shell .mq-row.mq-current,
+  #root .helix-mobile-shell .mq-row:has(.mq-track:active),
+  #root .helix-mobile-shell .mq-row:has(.mq-track:focus-visible) {
+    background:var(--accent-soft); box-shadow:inset 3px 0 var(--accent-bright);
+  }
+  #root .helix-mobile-shell .mq-row :is(.mq-track,.mq-remove,.mq-grip) { background:transparent !important; box-shadow:none !important; }
+  #root .helix-mobile-shell .mq-row { padding-left:6px; }
+  #root .helix-mobile-shell .mq-earlier { border-bottom:1px solid var(--border-soft); }
+}
+@media (max-width:700px) and (max-height:620px) {
+  #root .app-shell.helix-mobile-shell { --mq-handle-height:48px; }
+  #root .app-shell.helix-mobile-shell.helix-mobile-home.helix-mobile-has-track > footer.mobile-player-surface {
+    padding-top:44px !important; padding-bottom:calc(var(--mq-handle-height) + 4px) !important;
+  }
+  #root .helix-mobile-shell .mq-close-handle { height:44px; }
+}

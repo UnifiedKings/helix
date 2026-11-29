@@ -1,4 +1,4 @@
-import type { ReactNode, RefObject } from 'react'
+import type { ReactNode, RefObject, CSSProperties } from 'react'
 import { Artwork } from './Artwork'
 import { ArtistLink } from './ArtistLink'
 import { AlbumLink } from './AlbumLink'
@@ -30,6 +30,11 @@ type Props = {
   seekHitbox?: ReactNode
   className?: string
   anonymous?: boolean
+  mobileDetails?: ReactNode
+  mobileLyrics?: ReactNode
+  mobileBackdrop?: string
+  mobileHome?: boolean
+  mobileProgress?: number
 }
 
 function PreviousIcon() {
@@ -52,7 +57,7 @@ export function PlaybackBarSurface({
   artwork, trackId, subsonicSongId, title, artist, album, source, hasTrack, playing, repeatTrack,
   onPrevious, onNext, onTogglePlayback, onToggleRepeat, audioControls,
   ratingControls, playbarStyle = 'helix', skipDirection, barRef,
-  seekHitbox, className = '', anonymous = false,
+  seekHitbox, className = '', anonymous = false, mobileDetails, mobileBackdrop, mobileLyrics, mobileHome = false, mobileProgress = 0,
 }: Props) {
   return (
     <footer
@@ -61,9 +66,11 @@ export function PlaybackBarSurface({
       data-playbar-style={playbarStyle}
       data-skip-direction={skipDirection ?? undefined}
       aria-label="Music player"
+      style={mobileHome ? { '--mobile-progress': `${Math.max(0, Math.min(1, mobileProgress)) * 100}%` } as CSSProperties : undefined}
     >
+      {mobileBackdrop ? <div aria-hidden="true" className="mobile-player-backdrop home-session-backdrop" style={{ backgroundImage: `url(${JSON.stringify(mobileBackdrop)})` }}/>: null}
       <div className="now-playing">
-        <Artwork src={artwork} alt={title ?? 'No track'} {...(isPwa && trackId ? { trackId, subsonicSongId, artist, album } : {})} />
+        {mobileHome ? (mobileLyrics || <div className="mobile-art-stage"><Artwork src={artwork} alt={title ?? 'No track'} {...(isPwa && trackId ? { trackId, subsonicSongId, artist, album } : {})} /></div>) : <Artwork src={artwork} alt={title ?? 'No track'} {...(isPwa && trackId ? { trackId, subsonicSongId, artist, album } : {})} />}
         <div className="now-playing-info">
           <div className="eyebrow">Now Playing</div>
           <div className="title">{title ?? 'Nothing selected'}</div>
@@ -76,6 +83,7 @@ export function PlaybackBarSurface({
             ) : 'Search, queue, or start a station'}
           </div>
         </div>
+        {mobileDetails}
         {ratingControls ?? null}
       </div>
       <div className="transport-stack">

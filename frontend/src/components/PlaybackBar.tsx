@@ -8,6 +8,9 @@ import { PlaybackBarSurface } from './PlaybackBarSurface'
 import { PwaAudioControls, usePwaAudioState } from './PwaAudioControls'
 import { isPwa } from '../playback/environment'
 import { pwaPlayback } from '../playback/PwaPlayback'
+import { Artwork } from './Artwork'
+import { MobileLyrics } from './MobileLyrics'
+import { MobileTrackDetails } from './MobileTrackDetails'
 
 type PlaybarStyle = 'helix' | 'ytmusic' | 'spotify' | 'pandora'
 type SkipDirection = 'previous' | 'next'
@@ -18,6 +21,10 @@ type Props = {
   run: (action: () => Promise<PlayerState>, audioMode?: AudioRunMode) => Promise<PlayerState>
   setPlayer: (player: PlayerState) => void
   setError?: (message: string) => void
+  mobileLayout?: boolean
+  mobileHome?: boolean
+  mobileQueueOpen?: boolean
+  onMobileMiniOpen?: () => void
 }
 
 function IconThumbDown() {
@@ -33,10 +40,14 @@ function isPlaybarStyle(value: unknown): value is PlaybarStyle {
   return value === 'helix' || value === 'ytmusic' || value === 'spotify' || value === 'pandora'
 }
 
-export function PlaybackBar({ player, audioIntent, run, setPlayer, setError }: Props) {
+export function PlaybackBar({ player, audioIntent, run, setPlayer, setError, mobileLayout = false, mobileHome = false, mobileQueueOpen = false, onMobileMiniOpen }: Props) {
   const navigate = useNavigate()
   const barRef = useRef<HTMLElement | null>(null)
   const [localPlaying, setLocalPlaying] = useState(false)
+  const [desktopProgress, setDesktopProgress] = useState(0)
+  const [desktopPosition, setDesktopPosition] = useState(0)
+  const [lyricsOpen, setLyricsOpen] = useState(false)
+  useEffect(() => { if (!mobileHome) setLyricsOpen(false) }, [mobileHome])
   const pwaState = usePwaAudioState()
   const [liked, setLiked] = useState(false)
   const [disliked, setDisliked] = useState(false)
@@ -104,7 +115,7 @@ export function PlaybackBar({ player, audioIntent, run, setPlayer, setError }: P
   }, [])
 
   useEffect(() => {
-    if (playbarStyle !== 'ytmusic') return
+    if (mobileLayout || playbarStyle !== 'ytmusic') return
     const syncProgress = () => {
       const bar = barRef.current
       if (!bar) return
@@ -121,7 +132,21 @@ export function PlaybackBar({ player, audioIntent, run, setPlayer, setError }: P
       window.clearInterval(timer)
       barRef.current?.style.removeProperty('--helix-scrub-progress')
     }
-  }, [playbarStyle, trackIdentity])
+  }, [playbarStyle, trackIdentity, mobileLayout])
+
+  // Visual progress only. Do not publish Media Session state here.
+  useEffect(() => {
+    if (isPwa || !mobileLayout) return
+    const read = () => {
+      const input = barRef.current?.querySelector<HTMLInputElement>('.scrub-input')
+      const value = Number(input?.value ?? 0), max = Number(input?.max ?? 0)
+      setDesktopPosition(Number.isFinite(value) ? value : 0)
+      setDesktopProgress(max > 0 && Number.isFinite(value) ? Math.max(0, Math.min(1, value / max)) : 0)
+    }
+    read()
+    const timer = window.setInterval(read, 200)
+    return () => window.clearInterval(timer)
+  }, [mobileLayout, mobileHome, trackIdentity])
 
   function updateYtMusicSeek(clientX: number) {
     const bar = barRef.current
@@ -184,11 +209,13 @@ export function PlaybackBar({ player, audioIntent, run, setPlayer, setError }: P
     }
   }
 
+  const toggleRepeat = () => { if (isPwa) pwaPlayback.setRepeat(!pwaPlayback.getSnapshot().repeat); else setRepeatTrack(value => !value) }
   const ratingControls = (
     <div className="rating-controls" aria-label="Track controls">
       <button className="icon-button rating-button rating-dislike" aria-label="Dislike current track" title="Dislike" onClick={toggleDislike} disabled={!hasTrack || ratingBusy} data-active={disliked}><IconThumbDown /></button>
       <button className="icon-button rating-button rating-like" aria-label="Like current track" title="Like" onClick={toggleLike} disabled={!hasTrack || ratingBusy} data-active={liked}><IconThumbUp /></button>
-      <button className="icon-button lyrics-launch" type="button" aria-label="Open lyrics" title="Lyrics" onClick={() => navigate('/big-picture?view=lyrics')} disabled={!hasTrack}><IconLyrics /></button>
+      <button className="icon-button lyrics-launch" type="button" aria-label={mobileHome && lyricsOpen ? "Show artwork" : "Open lyrics"} aria-pressed={mobileHome ? lyricsOpen : undefined} title="Lyrics" onClick={() => mobileHome ? setLyricsOpen(v => !v) : navigate('/big-picture?view=lyrics')} disabled={!hasTrack}><IconLyrics /></button>
+      {mobileHome && !lyricsOpen ? <button className="icon-button mobile-repeat-action" type="button" aria-label="Repeat track" aria-pressed={repeat} onClick={toggleRepeat} disabled={!hasTrack}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3"/></svg></button> : null}
     </div>
   )
 
@@ -213,7 +240,12 @@ export function PlaybackBar({ player, audioIntent, run, setPlayer, setError }: P
     />
   )
 
-  return (
+  function togglePlayback() {
+    if (isPwa) { const wanted = pwaPlayback.getSnapshot().wantsPlay; void run(wanted ? api.pause : api.resume, wanted ? 'pause' : 'play').catch(() => undefined) }
+    else void run(localPlaying ? api.pause : api.resume, localPlaying ? 'pause' : 'play').catch(() => undefined)
+  }
+  const progress = isPwa ? (pwaState.duration > 0 ? Math.max(0, Math.min(1, pwaState.currentTime / pwaState.duration)) : 0) : desktopProgress
+  return (<> 
     <PlaybackBarSurface
       barRef={barRef}
       artwork={now?.art_url}
@@ -228,16 +260,30 @@ export function PlaybackBar({ player, audioIntent, run, setPlayer, setError }: P
       repeatTrack={repeat}
       onPrevious={() => runDirectionalSkip('previous', api.previous)}
       onNext={() => runDirectionalSkip('next', api.next)}
-      onTogglePlayback={() => {
-        if (isPwa) { const wanted = pwaPlayback.getSnapshot().wantsPlay; void run(wanted ? api.pause : api.resume, wanted ? 'pause' : 'play').catch(() => undefined) }
-        else void run(localPlaying ? api.pause : api.resume, localPlaying ? 'pause' : 'play').catch(() => undefined)
-      }}
-      onToggleRepeat={() => { if (isPwa) pwaPlayback.setRepeat(!pwaPlayback.getSnapshot().repeat); else setRepeatTrack(value => !value) }}
+      onTogglePlayback={togglePlayback}
+      onToggleRepeat={toggleRepeat}
       ratingControls={ratingControls}
-      playbarStyle={playbarStyle}
+      playbarStyle={mobileLayout ? 'helix' : playbarStyle}
+      className={mobileLayout ? `mobile-player-surface${mobileHome && lyricsOpen ? ' mobile-lyrics-open' : ''}` : ''}
+      mobileHome={mobileHome}
+      mobileProgress={progress}
+      mobileLyrics={mobileHome && lyricsOpen && now ? <MobileLyrics key={now.id} track={now} position={isPwa ? pwaState.currentTime : desktopPosition}/> : undefined}
+      mobileDetails={mobileHome && !lyricsOpen && now ? <MobileTrackDetails track={now} stationName={player?.active_station?.name} /> : undefined}
+      mobileBackdrop={mobileHome ? now?.art_url : undefined}
       skipDirection={skipDirection}
-      seekHitbox={seekHitbox}
+      seekHitbox={mobileLayout ? undefined : seekHitbox}
       audioControls={isPwa ? <PwaAudioControls /> : <AudioPlayer player={player} audioIntent={audioIntent} onStateChange={setPlayer} repeatTrack={repeatTrack} onLocalPlayingChange={setLocalPlaying} onError={setError} run={run} />}
     />
-  )
+    {mobileLayout && (!mobileHome || mobileQueueOpen) && now ? <div className="mobile-mini-player">
+      <div className="mobile-mini-progress" role="progressbar" aria-label="Track progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)}><div style={{ width: `${progress * 100}%` }}/></div>
+      <button type="button" className="mobile-mini-open" aria-label="Open now playing" onClick={() => onMobileMiniOpen ? onMobileMiniOpen() : navigate('/', { state: { mobileExpand: true } })}>
+        <Artwork src={now.art_url} alt={now.title} trackId={now.id} artist={now.artist} album={now.album} subsonicSongId={now.subsonic_song_id}/>
+        <span className="mobile-mini-copy"><strong>{now.title}</strong><small>{now.artist}</small></span>
+      </button>
+      <div className="mobile-mini-actions">
+        <button type="button" aria-label={playing ? 'Pause' : 'Play'} onClick={togglePlayback}><svg viewBox="0 0 24 24" aria-hidden="true">{playing ? <path d="M7 4h4v16H7zM14 4h4v16h-4z"/> : <path d="M7 4l13 8-13 8z"/>}</svg></button>
+        <button type="button" aria-label="Next track" onClick={() => runDirectionalSkip('next', api.next)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l12 8-12 8zM18 4h3v16h-3z"/></svg></button>
+      </div>
+    </div> : null}
+  </>)
 }
