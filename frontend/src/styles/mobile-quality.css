@@ -1,0 +1,118 @@
+/* Draft 13: mobile quality management. Desktop layout and theme stay intact. */
+@media (max-width: 700px) {
+  #root .helix-mobile-shell .mq-page { gap: 12px; min-width: 0; width: 100%; max-width: 100%; }
+  #root .mq-page .quality-header { flex-direction: row; align-items: center; justify-content: space-between; gap: 8px; margin: 0; }
+  #root .mq-page .quality-title-block { min-width: 0; }
+  #root .mq-page .quality-title-block > :is(.eyebrow,p) { display: none; }
+  #root .mq-page .quality-header h1 { font-size: clamp(1.05rem,5vw,1.45rem); line-height: 1.2; margin: 0; overflow-wrap: anywhere; }
+  #root .mq-page .quality-refresh-button { display: grid; place-items: center; flex: 0 0 44px; width: 44px; height: 44px; padding: 0; font-size: 1.55rem; background: transparent; border: 0; box-shadow: none; color: var(--muted); }
+  #root .mq-page .qp-tabs { position: sticky; top: 0; z-index: 5; display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 0; margin: 0 -14px; background: var(--bg); border-bottom: 1px solid var(--border-soft); }
+  #root .mq-page .qp-tabs button { min-width: 0; min-height: 44px; padding: 8px 2px; border: 0; border-radius: 0; border-bottom: 2px solid transparent; background: transparent; box-shadow: none; color: var(--muted); font-size: clamp(.69rem,3vw,.9rem); white-space: normal; }
+  #root .mq-page .qp-tabs button.active { border-bottom-color: var(--accent); color: var(--accent-bright,var(--accent)); font-weight: 650; }
+  #root .mq-page .qp-overview { margin: 0; }
+  #root .mq-page .qp-summary { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0; }
+  #root .mq-page .qp-summary > div { background: none; border: 0; border-bottom: 1px solid var(--border-soft); border-radius: 0; padding: 10px 6px; gap: 4px; box-shadow: none; }
+  #root .mq-page .qp-summary small { font-size: .77rem; line-height: 1.3; }
+  #root .mq-page .qp-summary strong { font-size: 1.55rem; line-height: 1.1; }
+  #root .mq-page .qp-summary > div:nth-child(3) strong { color: var(--good); }
+  #root .mq-page .qp-summary > div:nth-child(4) strong { color: #dfb06a; }
+  #root .mq-page .qp-library-reconciliation { display: flex; flex-direction: column; align-items: stretch; gap: 8px; padding: 12px 0; margin: 0; border: 0; border-bottom: 1px solid var(--border-soft); border-radius: 0; background: none; }
+  #root .mq-page .qp-library-reconciliation > div { flex: auto; }
+  #root .mq-page .qp-library-reconciliation strong { font-size: .94rem; }
+  #root .mq-page .qp-library-reconciliation p { font-size: .78rem; line-height: 1.45; color: var(--muted); margin: 4px 0 0; overflow-wrap: anywhere; }
+  #root .mq-page .qp-library-reconciliation button { min-height: 44px; align-self: stretch; font-size: .82rem; border-radius: 5px; padding: 8px; }
+  #root .mq-page .qp-library-reconciliation .qp-reconcile-result { flex: auto; }
+  #root .mq-page .qp-job-panel { border: 0; background: none; border-radius: 0; box-shadow: none; }
+  #root .mq-page .qp-queue-toolbar { padding: 0; gap: 9px; margin: 0; display: flex; flex-direction: column; align-items: stretch; }
+  #root .mq-page .qp-queue-title h2 { font-size: 1.05rem; }
+  #root .mq-page .qp-queue-title p { font-size: .76rem; line-height: 1.4; }
+  #root .mq-page .mq-search-row { display: grid; grid-template-columns: minmax(0,1fr) 44px; gap: 8px; }
+  #root .mq-page .mq-search-row input { width: 100%; max-width: none; min-width: 0; min-height: 44px; box-sizing: border-box; font-size: 16px; background: var(--control-bg); }
+  #root .mq-page .mq-search-row button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 5px; background: var(--control-bg); box-shadow: none; }
+  #root .mq-page .mq-search-row .mq-filter-active { color: var(--accent-bright); border-color: var(--accent); }
+  #root .mq-page .mq-list-meta { display: flex; justify-content: space-between; gap: 8px; padding: 9px 0; font-size: .72rem; color: var(--muted); border-bottom: 1px solid var(--border-soft); text-transform: capitalize; }
+  #root .mq-page .mq-jobs { min-width: 0; }
+  #root .mq-page .mq-job { display: grid; grid-template-columns: minmax(0,1fr) 44px; align-items: center; gap: 2px; border-bottom: 1px solid var(--border-soft); min-width: 0; }
+  #root .mq-page .mq-job-main { display: grid; grid-template-columns: 48px minmax(0,1fr); gap: 10px; align-items: center; min-width: 0; min-height: 82px; padding: 10px 0; text-align: left; color: var(--text); background: none; border: 0; border-radius: 0; box-shadow: none; transform: none; }
+  #root .mq-page .mq-job-main:active { background: var(--accent-soft); }
+  #root .mq-page .mq-job-main:disabled { opacity: .7; }
+  #root .mq-page .mq-job-art { width: 48px; height: 48px; display: grid; place-items: center; overflow: hidden; border-radius: 4px; color: var(--muted); background: var(--surface); }
+  #root .mq-page .mq-job-art img { width: 100%; height: 100%; object-fit: cover; }
+  #root .mq-page .mq-job-copy { display: grid; gap: 3px; min-width: 0; }
+  #root .mq-page .mq-job-copy > :is(strong,span) { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.28; }
+  #root .mq-page .mq-job-copy strong { font-size: .91rem; }
+  #root .mq-page .mq-job-copy > span { color: var(--muted); font-size: .73rem; }
+  #root .mq-page .mq-job-copy .mq-format { color: var(--text); font-size: .71rem; }
+  #root .mq-page .mq-job-copy .mq-status, #root .mobile-quality-sheet .mq-status { text-transform: capitalize; font-size: .74rem; font-weight: 650; }
+  #root .mq-page .mq-status.status-upgraded, #root .mobile-quality-sheet .mq-status.status-upgraded, #root .mq-page .mq-status.status-satisfied, #root .mobile-quality-sheet .mq-status.status-satisfied { color: var(--good,#8fd67d); }
+  #root .mq-page .mq-status:is(.status-failed,.status-no_match), #root .mobile-quality-sheet .mq-status:is(.status-failed,.status-no_match) { color: var(--danger,#e16a6a); }
+  #root .mq-page .mq-status:is(.status-searching,.status-downloading,.status-validating,.status-tagging,.status-replacing), #root .mobile-quality-sheet .mq-status:is(.status-searching,.status-downloading,.status-validating,.status-tagging,.status-replacing) { color: var(--accent-bright,var(--accent)); }
+  #root .mq-page .mq-status:is(.status-pending,.status-waiting_peer,.status-dormant,.status-reverted,.status-externally_modified), #root .mobile-quality-sheet .mq-status:is(.status-pending,.status-waiting_peer,.status-dormant,.status-reverted,.status-externally_modified) { color: #dfb06a; }
+  #root .mq-page .mq-job > .mobile-browse-more { justify-self: end; }
+  #root .mobile-quality-sheet .mq-sheet-art { width: 48px; height: 48px; border-radius: 4px; object-fit: cover; flex: none; }
+  #root .mobile-quality-sheet .mq-filter-sheet { display: flex; flex-direction: column; gap: 0; }
+  #root .mobile-quality-sheet .mq-filter-sheet > label { display: grid; gap: 6px; padding: 10px 0; font-size: .8rem; color: var(--muted); }
+  #root .mobile-quality-sheet .mq-filter-sheet select { width: 100%; min-height: 44px; font-size: 16px; }
+  #root .mobile-quality-sheet .mq-field-label { padding: 10px 0 4px; font-size: .75rem; color: var(--muted); }
+  #root .mobile-quality-sheet .mq-filter-sheet > button:not(.primary) { min-height: 44px; display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 2px; background: none; border: 0; border-bottom: 1px solid var(--border-soft); border-radius: 0; box-shadow: none; text-transform: capitalize; text-align: left; }
+  #root .mobile-quality-sheet .mq-filter-sheet > button[aria-pressed=true] { color: var(--accent-bright); }
+  #root .mobile-quality-sheet .mq-filter-done { min-height: 44px; margin: 12px 0 4px; position: sticky; bottom: 0; }
+  #root .mobile-quality-sheet .mq-audit { padding: 10px 0 4px; min-width: 0; }
+  #root .mobile-quality-sheet .mq-audit dl { margin: 8px 0 18px; }
+  #root .mobile-quality-sheet .mq-audit dl > div { padding: 9px 0; border-bottom: 1px solid var(--border-soft); display: grid; gap: 4px; }
+  #root .mobile-quality-sheet .mq-audit dt { color: var(--muted); font-size: .75rem; }
+  #root .mobile-quality-sheet .mq-audit dd { margin: 0; font-size: .88rem; overflow-wrap: anywhere; }
+  #root .mobile-quality-sheet .mq-audit dd small { display: block; color: var(--muted); margin-top: 4px; }
+  #root .mobile-quality-sheet .mq-audit h3 { font-size: .95rem; margin: 12px 0 6px; }
+  #root .mobile-quality-sheet .quality-audit-summary { margin: 0 0 16px; border: 0; border-radius: 0; }
+  #root .mobile-quality-sheet .quality-audit-summary > div { grid-template-columns: minmax(0,1fr) minmax(0,1.4fr); padding: 9px 0; gap: 8px; }
+  #root .mobile-quality-sheet .quality-audit-event { grid-template-columns: minmax(0,1fr); gap: 4px; padding: 10px 0; }
+  #root .mobile-quality-sheet .quality-audit-event p { grid-column: 1; overflow-wrap: anywhere; }
+  /* Flatten profile controls, retain every field and the explicit tier arrows. */
+  #root .mq-page :is(.qp-editor,.qp-layout,.qp-detail,.qp-edit-grid,.qp-tier-fields,.qsl-panel,.qsl-form) { min-width: 0; max-width: 100%; }
+  #root .mq-page .qp-editor { scroll-margin-top: 50px; }
+  #root .mq-page .mq-profile-nav { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px; }
+  #root .mq-page .mq-profile-nav button { background:none; border:0; box-shadow:none; padding:0; color:var(--accent-bright,var(--accent)); }
+  #root .mq-page .mq-profile-nav span { font-size:.72rem; color:var(--muted); }
+  #root .mq-page .mq-profile-save { width:100%; }
+  #root .mq-page .qp-editor-head { gap: 5px; margin-bottom: 10px; }
+  #root .mq-page .qp-editor-head h2 { font-size: 1.05rem; }
+  #root .mq-page .qp-editor p { font-size: .77rem; margin: 5px 0 10px; }
+  #root .mq-page .qp-phase-note { border: 0; padding: 0; font-size: .72rem; }
+  #root .mq-page :is(.qp-panel,.qp-edit-section,.qsl-panel) { padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+  #root .mq-page .qp-layout, #root .mq-page .qp-edit-grid { grid-template-columns: minmax(0,1fr); gap: 14px; }
+  #root .mq-page .qp-profile-list { gap: 6px; padding-bottom: 10px; border-bottom: 1px solid var(--border-soft); }
+  #root .mq-page .qp-profile-list .qp-panel-title { gap: 5px; }
+  #root .mq-page .qp-profile-strip { display: grid; grid-template-columns: minmax(0,1fr); gap: 0; overflow: visible; padding: 0; }
+  #root .mq-page .qp-profile-strip .qp-profile { width: 100%; min-height: 54px; border: 0; border-bottom: 1px solid var(--border-soft); border-radius: 0; padding: 8px; }
+  #root .mq-page .qp-detail-head { display: flex; flex-direction: column; align-items: stretch; gap: 10px; }
+  #root .mq-page .qp-detail-head > div:first-child { flex: auto; min-width: 0; }
+  #root .mq-page .qp-detail-actions { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px; }
+  #root .mq-page .qp-editor button { min-height: 44px; font-size: .8rem; white-space: normal; }
+  #root .mq-page .qp-editor :is(input:not([type=checkbox]),select) { min-height: 44px; font-size: 16px; }
+  #root .mq-page .qp-edit-section { padding-top: 10px; border-top: 1px solid var(--border-soft); }
+  #root .mq-page .qp-tier { display: grid; grid-template-columns: minmax(0,1fr); gap: 10px; padding: 12px 0; border: 0; border-bottom: 1px solid var(--border-soft); border-radius: 0; background: none; }
+  #root .mq-page .qp-tier.is-target { border-left: 2px solid var(--accent); padding-left: 8px; }
+  #root .mq-page .qp-grip { display: none; }
+  #root .mq-page .qp-codecs { gap: 4px 12px; }
+  #root .mq-page .qp-codecs label { min-height: 36px; font-size: .76rem; }
+  #root .mq-page .qp-tier-numbers { grid-template-columns: minmax(0,1fr); gap: 8px; }
+  #root .mq-page .qp-tier-numbers label, #root .mq-page .qp-limits label { font-size: .78rem; }
+  #root .mq-page .qp-tier-buttons { display: grid; grid-template-columns: minmax(0,1fr) repeat(3,44px); gap: 5px; }
+  #root .mq-page .qp-tier-buttons button { padding: 4px; }
+  #root .mq-page .qsl-heading { display: flex; align-items: flex-start; gap: 8px; }
+  #root .mq-page .qsl-heading > div { min-width: 0; }
+  #root .mq-page .qsl-heading h2 { font-size: 1.05rem; margin: 0; }
+  #root .mq-page .qsl-heading p, #root .mq-page .qsl-footer p { font-size: .77rem; color: var(--muted); line-height: 1.45; }
+  #root .mq-page .qsl-heading button { min-height: 44px; font-size: .75rem; padding: 8px; }
+  #root .mq-page .qsl-metrics { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0; margin: 8px 0; }
+  #root .mq-page .qsl-metrics > div { padding: 10px 5px; min-width: 0; border: 0; border-bottom: 1px solid var(--border-soft); background: none; border-radius: 0; overflow-wrap: anywhere; }
+  #root .mq-page .qsl-metrics > div:last-child { grid-column: 1/-1; }
+  #root .mq-page .qsl-metrics strong { font-size: 1rem; }
+  #root .mq-page .qsl-metrics progress { width: 100%; max-width: 100%; }
+  #root .mq-page .qsl-form { display: grid; grid-template-columns: minmax(0,1fr); gap: 0; }
+  #root .mq-page .qsl-form label { display: grid; gap: 6px; min-width: 0; padding: 10px 0; border-bottom: 1px solid var(--border-soft); font-size: .84rem; }
+  #root .mq-page .qsl-form select { min-width: 0; max-width: 100%; width: 100%; min-height: 44px; font-size: 16px; }
+  #root .mq-page .qsl-footer { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
+  #root .mq-page .qsl-save { min-height: 44px; width: 100%; }
+}

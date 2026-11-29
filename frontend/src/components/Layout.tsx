@@ -10,6 +10,7 @@ import { useAuth } from '../auth'
 import { ImportQueuedToast } from './ImportQueuedToast'
 import { MediaDiagnosticsSettings } from '../hooks/mediaDiagnostics'
 import '../styles/mobile-shell.css'
+import { useMobilePlaylistTouch } from './useMobilePlaylistTouch'
 
 const COMPACT_SHELL_QUERY = '(max-width: 1180px)'
 function initialPanelVisibility() {
@@ -25,6 +26,8 @@ export function Layout() {
   const path = location.pathname.replace(/\/$/, '') || '/'
   const isBigPicture = path === '/big-picture'
   const home = path === '/'
+  const adminSettings = path === '/admin/settings'
+  const settingsPage = path === '/settings' || adminSettings
   const library = path === '/stations' || path === '/history' || path === '/playlists' || path.startsWith('/playlists/')
   const [navOpen, setNavOpen] = useState(initialPanelVisibility)
   const [queueOpen, setQueueOpen] = useState(initialPanelVisibility)
@@ -36,6 +39,7 @@ export function Layout() {
   const scrollRef = useRef<HTMLDivElement>(null)
   const [lastLibrary, setLastLibrary] = useState('/stations')
   const [mobile, setMobile] = useState(() => window.matchMedia('(max-width: 700px)').matches)
+  useMobilePlaylistTouch(mobile, path)
 
   useEffect(() => {
     const media = window.matchMedia(COMPACT_SHELL_QUERY)
@@ -59,7 +63,7 @@ export function Layout() {
   }, [location.pathname, library, path])
 
   useEffect(() => {
-    if (mobile && path === '/settings' && scrollRef.current) scrollRef.current.scrollTop = 0
+    if (mobile && settingsPage && scrollRef.current) scrollRef.current.scrollTop = 0
   }, [settingsDetail, mobile, path])
 
   async function logout() { await auth.logout(); navigate('/login', { replace: true }) }
@@ -109,14 +113,15 @@ export function Layout() {
       'app-shell', isBigPicture ? 'app-shell-big-picture' : 'app-shell-with-sidebar',
       navOpen ? 'shell-nav-open' : 'shell-nav-closed', queueOpen ? 'shell-queue-open' : 'shell-queue-closed',
       mobile && !isBigPicture ? 'helix-mobile-shell' : '', mobileHome ? 'helix-mobile-home' : '',
-      mobile && path === '/search' ? 'mobile-page-search' : '', mobile && path === '/settings' ? 'mobile-page-settings' : '',
-      mobile && path === '/settings' ? (settingsDetail ? 'mobile-settings-detail' : 'mobile-settings-index') : '',
+      mobile && path === '/search' ? 'mobile-page-search' : '', mobile && settingsPage ? 'mobile-page-settings' : '',
+      mobile && adminSettings ? 'mobile-page-admin-settings' : '',
+      mobile && settingsPage ? (settingsDetail ? 'mobile-settings-detail' : 'mobile-settings-index') : '',
       hasTrack ? 'helix-mobile-has-track' : '', library ? 'helix-mobile-library' : '',
       mobile && path === '/history' && !historyFilters ? 'mobile-history-collapsed' : '',
       mobileHome && location.state?.mobileExpand ? 'helix-mobile-expand' : '',
       mobile && queueOpen ? 'mobile-queue-open' : '', mobile && queueOffset !== null ? 'mobile-queue-gesture' : '',
     ].join(' ')}>
-      {!isBigPicture ? <Sidebar user={auth.user} onLogout={() => void logout()} /> : null}
+      {!isBigPicture ? <Sidebar user={auth.user} onLogout={() => void logout()} mobile={mobile} onNavigate={mobile ? closeShellDrawers : undefined} /> : null}
       {!isBigPicture ? <>
         <div className="shell-responsive-controls" aria-label="Layout controls">
           <button type="button" className="shell-panel-toggle shell-nav-toggle" aria-label={navOpen ? 'Close navigation' : 'Open navigation'} title={navOpen ? 'Close navigation' : 'Open navigation'} aria-expanded={navOpen} onClick={() => { setNavOpen(open => !open); if (window.matchMedia(COMPACT_SHELL_QUERY).matches) setQueueOpen(false) }}><span aria-hidden="true">☰</span></button>
@@ -125,7 +130,7 @@ export function Layout() {
         {navOpen || (queueOpen && !mobile) ? <button type="button" className="shell-drawer-scrim" aria-label="Close navigation and queue panels" onClick={closeShellDrawers}/> : null}
       </> : null}
       {mobile && !isBigPicture && !home ? <header className="mobile-page-header">
-        <h1>{library ? 'Library' : path === '/search' ? 'Search' : path === '/settings' ? 'Settings' : ''}</h1>
+        <h1>{library ? 'Library' : path === '/search' ? 'Search' : adminSettings ? 'Admin Settings' : path === '/settings' ? 'Settings' : ''}</h1>
         {library ? <nav className="mobile-library-tabs" aria-label="Library sections">
           <NavLink to="/stations">Stations</NavLink><NavLink to="/playlists">Playlists</NavLink><NavLink to="/history">History</NavLink>
         </nav> : null}
@@ -133,8 +138,8 @@ export function Layout() {
       <div className="app-main-area" ref={scrollRef}>
         {isBigPicture ? <main className="big-picture-route-shell">{player.error ? <div className="error-banner big-picture-layout-error">{player.error}</div> : null}<Outlet context={player}/></main> : (
           <main className="main-grid dashboard-grid">
-            <section className="content-card dashboard-content-card" onClickCapture={event => { if (mobile && path === '/settings' && event.target instanceof Element && event.target.closest('.settings-section-nav button')) { setSettingsDetail(true); } }}>
-              {mobile && path === '/settings' && settingsDetail ? <button className="mobile-settings-back" type="button" onClick={() => setSettingsDetail(false)}>‹ All settings</button> : null}
+            <section className="content-card dashboard-content-card" onClickCapture={event => { if (mobile && settingsPage && event.target instanceof Element && event.target.closest('.settings-section-nav button')) { setSettingsDetail(true); } }}>
+              {mobile && settingsPage && settingsDetail ? <button className="mobile-settings-back" type="button" onClick={() => setSettingsDetail(false)}>{adminSettings ? '‹ All admin settings' : '‹ All settings'}</button> : null}
               {player.error ? <div className="error-banner">{player.error}</div> : null}
               {mobile && path === '/history' ? <button type="button" className="mobile-history-filter-toggle" aria-expanded={historyFilters} onClick={() => setHistoryFilters(v => !v)}>{historyFilters ? 'Hide filters' : 'Filters'} <span aria-hidden="true">☷</span></button> : null}
               {mobileHome ? (!player.loading && !hasTrack ? <section className="mobile-empty-home">

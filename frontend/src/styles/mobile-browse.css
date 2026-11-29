@@ -1,0 +1,232 @@
+/* Draft 12: dedicated narrow-screen browsing surfaces. Never restyle the
+   desktop page branches, the playback surface, or the queue. */
+@media (max-width: 700px) {
+  #root .helix-mobile-shell .mobile-browse-page {
+    display: flex !important; flex-direction: column !important; gap: 12px !important;
+    width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box;
+    margin: 0 !important; padding: 0 !important;
+    background: none !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important;
+  }
+  #root .helix-mobile-shell .mobile-browse-back {
+    display: inline-flex; align-items: center; align-self: flex-start; gap: 5px;
+    min-height: 44px; margin: -6px 0 0 !important; padding: 0 8px 0 0 !important;
+    border: 0 !important; border-radius: 0 !important; box-shadow: none !important; background: none !important;
+    color: var(--muted); font-size: .85rem !important; font-weight: 600; transform: none !important;
+  }
+  #root .helix-mobile-shell .mobile-browse-back > span { font-size: 1.8rem; line-height: 1; }
+  #root .helix-mobile-shell .mobile-browse-hero {
+    display: grid; grid-template-columns: clamp(100px, 33vw, 170px) minmax(0, 1fr);
+    align-items: center; gap: 14px; min-width: 0; width: 100%;
+    border: 0; border-radius: 0; background: none; box-shadow: none; padding: 0; margin: 0;
+  }
+  #root .helix-mobile-shell .mobile-browse-hero > .artwork {
+    width: 100% !important; max-width: 100% !important; min-width: 0 !important;
+    height: auto !important; min-height: 0 !important; aspect-ratio: 1;
+    border-radius: 5px !important; margin: 0 !important; object-fit: cover;
+  }
+  #root .helix-mobile-shell .mobile-browse-hero-copy { display: flex; flex-direction: column; min-width: 0; gap: 6px; text-align: left; }
+  #root .helix-mobile-shell .mobile-browse-hero-copy h1 {
+    color: var(--text); font-size: clamp(1.32rem, 5.6vw, 2rem) !important; line-height: 1.16 !important;
+    font-weight: 700; letter-spacing: -.025em; margin: 0 !important; overflow-wrap: anywhere;
+  }
+  #root .helix-mobile-shell .mobile-browse-hero-copy p { margin: 0 !important; min-width: 0; line-height: 1.4; overflow-wrap: anywhere; }
+  #root .helix-mobile-shell .mobile-browse-artist { font-size: .9rem; color: var(--accent-bright, var(--accent)); }
+  #root .helix-mobile-shell .mobile-browse-artist .artist-inline-link { color: inherit; max-width: 100%; white-space: normal; }
+  #root .helix-mobile-shell .mobile-browse-meta { font-size: .77rem; color: var(--muted); }
+  #root .helix-mobile-shell .mobile-browse-eyebrow { color: var(--accent-bright, var(--accent)); font-size: .68rem; font-weight: 650; text-transform: uppercase; letter-spacing: .12em; }
+  #root .helix-mobile-shell .mobile-browse-library-mark { color: var(--good, #37c993); font-size: .73rem; white-space: nowrap; flex: 0 0 auto; }
+  #root .helix-mobile-shell .mobile-browse-primary-actions,
+  #root .helix-mobile-shell .search-redesign .top-result-actions.mobile-browse-top-actions {
+    display: grid !important; grid-template-columns: minmax(0,1fr) minmax(0,1fr) 44px !important;
+    grid-template-rows: auto !important; align-items: center !important; gap: 8px !important;
+    width: 100% !important; min-width: 0 !important; margin: 2px 0 0 !important; padding: 0 !important;
+  }
+  #root .helix-mobile-shell :is(.mobile-browse-primary-actions,.top-result-actions.mobile-browse-top-actions) > button:not(.mobile-browse-more) {
+    display: inline-flex !important; align-items: center !important; justify-content: center !important;
+    min-width: 0 !important; width: 100% !important; min-height: 44px !important; height: auto !important;
+    padding: 8px 5px !important; margin: 0 !important; border-radius: 5px !important;
+    font-size: clamp(.72rem, 3.3vw, .89rem) !important; font-weight: 600; white-space: normal !important; box-shadow: none !important;
+  }
+  #root .helix-mobile-shell .mobile-browse-section {
+    display: block; min-width: 0; width: 100%; margin: 0; padding: 12px 0 0;
+    border: 0; border-top: 1px solid var(--border-soft, #252a31); border-radius: 0;
+    background: none; box-shadow: none;
+  }
+  #root .helix-mobile-shell .mobile-browse-section-heading {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 36px;
+    margin: 0 0 4px; padding: 0; min-width: 0;
+  }
+  #root .helix-mobile-shell .mobile-browse-section-heading > h2 { font-size: 1.12rem !important; line-height: 1.25; font-weight: 700; margin: 0 !important; }
+  #root .helix-mobile-shell .mobile-browse-section-heading > span { font-size: .73rem; color: var(--muted); text-align: right; }
+  #root .helix-mobile-shell .mobile-browse-section-heading > button {
+    min-height: 44px; min-width: 44px; margin: 0 !important; padding: 4px 0 4px 8px !important;
+    color: var(--accent-bright, var(--accent)); background: none !important; border: 0 !important;
+    border-radius: 0 !important; box-shadow: none !important; font-size: .78rem !important; white-space: nowrap;
+  }
+  #root .helix-mobile-shell .mobile-browse-track-list {
+    display: flex !important; flex-direction: column !important; align-items: stretch;
+    gap: 0 !important; width: 100% !important; min-width: 0 !important; height: auto !important;
+    max-height: none !important; overflow: visible !important; padding: 0 !important; margin: 0 !important;
+  }
+  #root .helix-mobile-shell .mobile-browse-track-row {
+    display: grid !important; grid-template-columns: minmax(0,1fr) 44px !important;
+    grid-template-rows: auto !important; align-items: center !important; gap: 0 !important;
+    width: 100%; min-width: 0; min-height: 54px; margin: 0 !important; padding: 0 !important;
+    border: 0 !important; border-bottom: 1px solid var(--border-soft, #252a31) !important; border-radius: 0 !important;
+    background: none !important; box-shadow: none !important; box-sizing: border-box;
+  }
+  #root .helix-mobile-shell .mobile-browse-track-main {
+    display: flex !important; align-items: center !important; gap: 9px; width: 100%; min-width: 0;
+    min-height: 54px; height: auto; padding: 7px 2px !important; margin: 0 !important;
+    border: 0 !important; border-radius: 0 !important; background: none !important; color: var(--text);
+    text-align: left !important; text-decoration: none; box-shadow: none !important; transform: none !important;
+    font-family: inherit; font-weight: 400; box-sizing: border-box;
+  }
+  #root .helix-mobile-shell .mobile-browse-track-main > .artwork {
+    flex: 0 0 42px; width: 42px !important; height: 42px !important; min-width: 0 !important;
+    min-height: 0 !important; max-width: 42px !important; margin: 0 !important; border-radius: 4px !important;
+  }
+  #root .helix-mobile-shell .mobile-browse-track-number { flex: 0 0 21px; width: 21px; text-align: center; color: var(--muted); font-size: .76rem; font-variant-numeric: tabular-nums; }
+  #root .helix-mobile-shell .mobile-browse-track-copy { flex: 1 1 auto; min-width: 0; text-align: left; display: flex; flex-direction: column; gap: 3px; }
+  #root .helix-mobile-shell .mobile-browse-track-copy strong {
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+    min-width: 0; margin: 0; overflow: hidden; overflow-wrap: anywhere;
+    white-space: normal !important; font-size: .88rem !important; font-weight: 600; line-height: 1.25;
+  }
+  #root .helix-mobile-shell .mobile-browse-track-copy small { display: block; color: var(--muted); font-size: .73rem; font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.3; }
+  #root .helix-mobile-shell .mobile-browse-duration { flex: 0 0 auto; color: var(--muted); font-size: .72rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  #root .helix-mobile-shell .mobile-browse-more {
+    display: grid !important; place-items: center; flex: 0 0 44px; width: 44px !important; min-width: 44px !important;
+    height: 44px !important; min-height: 44px !important; max-width: 44px !important;
+    padding: 0 !important; margin: 0 !important; border: 0 !important; border-radius: 0 !important;
+    color: var(--muted); background: none !important; box-shadow: none !important; transform: none !important;
+    align-self: center; justify-self: end; cursor: pointer;
+  }
+  #root .helix-mobile-shell .search-redesign .top-result-actions.mobile-browse-top-actions > .mobile-browse-more { width:44px !important; min-width:44px !important; height:44px !important; min-height:44px !important; padding:0 !important; }
+  #root .helix-mobile-shell .mobile-browse-more svg { width: 23px; height: 23px; }
+  #root .helix-mobile-shell .mobile-browse-track-main:active,
+  #root .helix-mobile-shell .mobile-browse-more:active { background: var(--accent-soft, #3e75c51c) !important; }
+  #root .helix-mobile-shell .mobile-browse-track-row.mobile-browse-current,
+  #root .helix-mobile-shell .playlist-editor-track-row.mobile-browse-current:not(.dragging):not(.drop-target) {
+    background: var(--accent-soft, #3e75c522) !important;
+    box-shadow: inset 3px 0 0 var(--accent-bright, var(--accent)) !important;
+  }
+  #root .helix-mobile-shell .mobile-browse-current :is(.mobile-browse-track-copy,.playlist-editor-track-meta) strong { color: var(--accent-bright, var(--accent)); }
+  #root .helix-mobile-shell .mobile-browse-equalizer { display: inline-flex; align-items: flex-end; justify-content: center; gap: 2px; height: 14px; color: var(--accent-bright, var(--accent)); vertical-align: middle; }
+  #root .helix-mobile-shell .mobile-browse-equalizer > i { width: 3px; height: 14px; display: block; border-radius: 1px; background: currentColor; transform-origin: bottom; animation: mobile-browse-level .95s ease-in-out infinite alternate; }
+  #root .helix-mobile-shell .mobile-browse-equalizer > i:nth-child(2) { animation-duration: .65s; animation-delay: -.23s; }
+  #root .helix-mobile-shell .mobile-browse-equalizer > i:nth-child(3) { animation-duration: .81s; animation-delay: -.46s; }
+  @keyframes mobile-browse-level { from { transform: scaleY(.32); } to { transform: scaleY(1); } }
+  #root .helix-mobile-shell .mobile-artist-bio { min-width: 0; margin: 0; padding: 0 0 2px; }
+  #root .helix-mobile-shell .mobile-artist-bio > summary { display: flex; align-items: center; justify-content: space-between; min-height: 44px; gap: 8px; cursor: pointer; font-size: .85rem; font-weight: 600; list-style: none; }
+  #root .helix-mobile-shell .mobile-artist-bio > summary::-webkit-details-marker { display: none; }
+  #root .helix-mobile-shell .mobile-artist-bio > summary::after { content: '⌄'; color: var(--muted); font-size: 1.3rem; }
+  #root .helix-mobile-shell .mobile-artist-bio[open] > summary::after { transform: rotate(180deg); }
+  #root .helix-mobile-shell .mobile-artist-bio > p { color: var(--muted); font-size: .84rem; line-height: 1.55; margin: 0 0 10px; white-space: pre-line; overflow-wrap: anywhere; }
+  #root .helix-mobile-shell .mobile-artist-bio > a { color: var(--accent-bright, var(--accent)); font-size: .83rem; }
+  #root .helix-mobile-shell .mobile-artist-bio > small { display: block; color: var(--muted); font-size: .7rem; margin-top: 8px; }
+  #root .helix-mobile-shell .mobile-browse-carousel {
+    display: flex; align-items: flex-start; gap: 12px; min-width: 0; max-width: 100%;
+    overflow-x: auto; overflow-y: hidden; padding: 6px 0 8px;
+    scroll-snap-type: x proximity; overscroll-behavior-x: contain; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  }
+  #root .helix-mobile-shell .mobile-browse-carousel::-webkit-scrollbar { display: none; }
+  #root .helix-mobile-shell .mobile-browse-release {
+    display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 0 0 clamp(98px, 32%, 148px);
+    text-decoration: none; color: var(--text); scroll-snap-align: start; border: 0; border-radius: 0; background: none; box-shadow: none;
+  }
+  #root .helix-mobile-shell .mobile-browse-release > .artwork {
+    width: 100% !important; min-width: 0 !important; max-width: 100% !important; height: auto !important; min-height: 0 !important;
+    aspect-ratio: 1; border-radius: 4px !important; margin: 0 !important;
+  }
+  #root .helix-mobile-shell .mobile-browse-release > strong { font-size: .8rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #root .helix-mobile-shell .mobile-browse-release > small { font-size: .73rem; color: var(--muted); }
+  #root .helix-mobile-shell .mobile-browse-carousel.mobile-browse-expanded { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 15px 10px; overflow: visible; }
+  #root .helix-mobile-shell .mobile-browse-carousel.mobile-browse-expanded .mobile-browse-release > strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow-wrap: anywhere; }
+  #root .helix-mobile-shell .mobile-browse-similar-list { display: flex; flex-direction: column; gap: 0; min-width: 0; }
+  #root .helix-mobile-shell .mobile-browse-similar {
+    display: flex; align-items: center; gap: 10px; min-height: 54px; padding: 6px 0; min-width: 0;
+    border: 0; border-bottom: 1px solid var(--border-soft, #252a31); border-radius: 0; background: none; color: var(--text); text-decoration: none;
+  }
+  #root .helix-mobile-shell .mobile-browse-similar > .artwork { flex: 0 0 40px; width: 40px !important; height: 40px !important; min-width: 0 !important; border-radius: 50% !important; margin: 0 !important; }
+  #root .helix-mobile-shell .mobile-browse-similar > strong { flex: 1; min-width: 0; font-size: .88rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #root .helix-mobile-shell .mobile-browse-similar > span { color: var(--muted); width: 24px; text-align: center; font-size: 1.3rem; }
+  /* The same track-menu component is used in search, artists, albums and
+     playlists. Native modal top-layer avoids clipping by the fixed shell. */
+  #root .mobile-browse-sheet:not([open]) { display: none !important; }
+  #root .mobile-browse-sheet[open] {
+    display: block !important; position: fixed !important; inset: auto 0 0 !important;
+    width: 100% !important; min-width: 0 !important; max-width: none !important; height: auto !important;
+    max-height: min(85dvh, 660px) !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important;
+    overflow: hidden !important; border: 0 !important; border-top: 1px solid var(--border, #343a43) !important;
+    border-radius: 6px 6px 0 0 !important; background: var(--surface, #12151b) !important; color: var(--text, #f4f4f4);
+    box-sizing: border-box; box-shadow: none !important; transform: none !important; font: inherit;
+    animation: mobile-browse-sheet-enter 150ms ease-out;
+  }
+  @keyframes mobile-browse-sheet-enter { from { translate: 0 14px; opacity: .85; } to { translate: 0 0; opacity: 1; } }
+  #root .mobile-browse-sheet::backdrop { background: rgb(0 0 0 / .6); }
+  #root .mobile-browse-sheet-inner { display: flex; flex-direction: column; width: 100%; min-width: 0; max-height: min(85dvh, 660px); box-sizing: border-box; overflow: hidden; padding: 0 0 env(safe-area-inset-bottom,0px); }
+  #root .mobile-browse-sheet-header {
+    position: relative; display: flex; align-items: center; gap: 12px; flex: 0 0 auto;
+    padding: 16px 14px 10px; min-width: 0; border-bottom: 1px solid var(--border-soft,#272c34);
+  }
+  #root .mobile-browse-sheet-header::before { content: ''; position: absolute; top: 5px; left: calc(50% - 15px); width: 30px; height: 3px; background: var(--muted,#777); border-radius: 2px; }
+  #root .mobile-browse-sheet-header > .artwork { width: 44px !important; min-width: 44px !important; height: 44px !important; margin: 0 !important; border-radius: 4px !important; }
+  #root .mobile-browse-sheet-header > div:not(.artwork) { flex: 1; display: flex; flex-direction: column; gap: 3px; min-width: 0; overflow: hidden; }
+  #root .mobile-browse-sheet-header strong { font-size: .99rem; font-weight: 650; line-height: 1.25; white-space: normal; overflow-wrap: anywhere; }
+  #root .mobile-browse-sheet-header small { color: var(--muted,#a9a9ad); font-size: .77rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #root .mobile-browse-sheet .mobile-browse-close {
+    width: 44px !important; min-width: 44px !important; height: 44px !important; min-height: 44px !important;
+    padding: 0 !important; margin: 0 !important; background: none !important; border: 0 !important; border-radius: 0 !important;
+    box-shadow: none !important; color: var(--muted); font-size: 1.55rem !important; line-height: 1; transform: none !important;
+  }
+  #root .mobile-browse-sheet-body { min-height: 0; min-width: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; padding: 4px 14px 10px; flex: 1 1 auto; }
+  #root .mobile-browse-sheet .mobile-browse-action,
+  #root .mobile-browse-sheet .mobile-browse-navigation-action {
+    display: flex !important; align-items: center !important; justify-content: flex-start !important; text-align: left !important;
+    gap: 12px; width: 100% !important; min-width: 0 !important; min-height: 46px !important; height: auto !important;
+    margin: 0 !important; padding: 8px 5px !important; box-sizing: border-box; white-space: normal !important;
+    border: 0 !important; border-bottom: 1px solid var(--border-soft,#272c34) !important; border-radius: 0 !important;
+    color: var(--text,#f4f4f4); font-size: .89rem !important; font-weight: 500; line-height: 1.35;
+    background: none !important; box-shadow: none !important; transform: none !important;
+  }
+  #root .mobile-browse-sheet .mobile-browse-action:disabled { opacity: .5; }
+  #root .mobile-browse-sheet .mobile-browse-action:last-child,
+  #root .mobile-browse-sheet .mobile-browse-navigation-action:last-child { border-bottom: 0 !important; }
+  #root .mobile-browse-sheet .mobile-browse-action:active,
+  #root .mobile-browse-sheet .mobile-browse-navigation-action:active { background: var(--accent-soft,#3e75c522) !important; }
+  #root .mobile-browse-sheet .mobile-browse-action-icon { flex: 0 0 25px; width: 25px; text-align: center; font-size: 1.15rem; color: var(--muted,#a9a9ad); }
+  #root .mobile-browse-sheet .mobile-browse-action > span:not(.mobile-browse-action-icon) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  #root .mobile-browse-sheet .mobile-browse-action small { font-size: .73rem; color: var(--muted); font-weight: 400; white-space: normal; }
+  #root .mobile-browse-sheet .mobile-browse-action > span > small { display: block; margin-top: 3px; }
+  #root .mobile-browse-sheet .mobile-browse-danger { color: var(--danger,#ed6a6a); }
+  #root .mobile-browse-sheet .mobile-browse-nav-link { flex: 1; min-width: 0; min-height: 32px; display: flex; align-items: center; font-size: inherit; white-space: normal; overflow-wrap: anywhere; color: var(--text); }
+  #root .mobile-browse-sheet .mobile-browse-navigation-action { position: relative; }
+  #root .mobile-browse-sheet .mobile-browse-nav-link::after { content: ""; position: absolute; inset: 0; }
+  #root .mobile-browse-sheet .mobile-browse-nav-caption { color: var(--muted); font-size: .73rem; }
+  #root .mobile-browse-sheet .mobile-browse-stage-back { color: var(--accent-bright,var(--accent)); font-weight: 650; }
+  #root .mobile-browse-sheet .mobile-browse-note { color: var(--muted); font-size: .82rem; line-height: 1.5; padding: 10px 5px; margin: 0; overflow-wrap: anywhere; }
+  #root .mobile-browse-sheet .mobile-browse-error { color: var(--danger,#ed6a6a); }
+  #root .helix-mobile-shell .mobile-playlist-track-play {
+    display: block !important; width: 100% !important; min-width: 0 !important; margin: 0 !important;
+    padding: 3px 0 !important; border: 0 !important; border-radius: 0 !important; background: none !important;
+    color: inherit; box-shadow: none !important; transform: none !important; text-align: left !important;
+    height: auto !important; min-height: 0 !important; overflow: hidden; line-height: 1.25;
+  }
+  #root .helix-mobile-shell .playlist-track-menu-wrap > .mobile-browse-more { width: 40px !important; min-width: 40px !important; max-width: 40px !important; }
+  #root .helix-mobile-shell .playlist-editor-track-row .mobile-playlist-track-play:focus-visible,
+  #root .helix-mobile-shell .mobile-browse-track-main:focus-visible,
+  #root .helix-mobile-shell .mobile-browse-more:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  @media (max-width: 360px) {
+    #root .helix-mobile-shell .mobile-browse-hero { grid-template-columns: 100px minmax(0,1fr); gap: 10px; }
+    #root .helix-mobile-shell .mobile-browse-track-main { gap: 6px; }
+    #root .helix-mobile-shell .mobile-browse-track-main > .artwork { flex-basis: 36px; width: 36px !important; height: 36px !important; }
+    #root .helix-mobile-shell .mobile-browse-track-number { flex-basis: 17px; width: 17px; }
+    #root .helix-mobile-shell .mobile-browse-track-copy strong { font-size: .82rem !important; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #root .mobile-browse-sheet[open], #root .helix-mobile-shell .mobile-browse-equalizer > i { animation: none !important; }
+    #root .helix-mobile-shell .mobile-browse-equalizer > i:first-child { transform: scaleY(.45); }
+    #root .helix-mobile-shell .mobile-browse-equalizer > i:last-child { transform: scaleY(.7); }
+  }
+}

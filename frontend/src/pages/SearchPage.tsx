@@ -6,22 +6,19 @@ import type { Capabilities, SearchAlbum, SearchArtist, SearchMode, SearchRespons
 import { Artwork } from '../components/Artwork'
 import { ArtistLink } from '../components/ArtistLink'
 import { AlbumLink } from '../components/AlbumLink'
+import { MobileActionList, MobileMoreMenu, MobileSongMenu, MobileSongRow, useMobileBrowse } from '../components/MobileBrowseActions'
 import type { usePlayer } from '../hooks/usePlayer'
 
 type PlayerContext = ReturnType<typeof usePlayer>
-
+type ResultSection = 'songs' | 'albums' | 'artists'
 type SearchReturnState = {
   query: string
   mode: SearchMode
   results: SearchResponse
   artists: SearchArtist[]
+  section?: ResultSection
 }
-
-type SearchRouteState = {
-  searchReturn?: SearchReturnState
-}
-
-type ResultSection = 'songs' | 'albums' | 'artists'
+type SearchRouteState = { searchReturn?: SearchReturnState }
 
 const SEARCH_MODES: Array<{ id: SearchMode; label: string; description: string }> = [
   { id: 'hybrid', label: 'All', description: 'Local Subsonic matches first, then YTMusic discovery.' },
@@ -58,6 +55,12 @@ function albumDetailPath(album: SearchAlbum) {
   return album.source === 'subsonic' ? `${path}?source=subsonic` : path
 }
 
+function mobileAlbumDetailPath(album: SearchAlbum) {
+  const local = album.source === 'subsonic' && album.subsonic_album_id
+  const id = local ? album.subsonic_album_id : albumBrowseId(album)
+  return id ? `/albums/${encodeURIComponent(id)}${local || (album.subsonic_album_id && !album.yt_browse_id && !album.browse_id && !album.browseId) ? '?source=subsonic' : ''}` : ''
+}
+
 function artistBrowseId(artist: SearchArtist) {
   return artist.browse_id || artist.artist_id || ''
 }
@@ -72,13 +75,14 @@ function topResult(results: SearchResponse): { kind: 'song'; item: SearchSong } 
   return null
 }
 
-function TopResultCard({ result, player, onStatus, searchReturn, canImportToSubsonic }: { result: NonNullable<ReturnType<typeof topResult>>; player: PlayerContext; onStatus: (message: string) => void; searchReturn: SearchReturnState; canImportToSubsonic: boolean }) {
+function TopResultCard({ result, player, onStatus, searchReturn, canImportToSubsonic, mobile }: { result: NonNullable<ReturnType<typeof topResult>>; player: PlayerContext; onStatus: (message: string) => void; searchReturn: SearchReturnState; canImportToSubsonic: boolean; mobile: boolean }) {
   const item = result.item
   const title = item.title
   const artwork = resultArtwork(item)
   const isYt = item.source === 'ytmusic' || (!item.source && result.kind === 'album')
   const topResultStyle = artwork ? ({ '--search-feature-art': `url(${JSON.stringify(artwork)})` } as CSSProperties) : undefined
   const [subsonicQueued, setSubsonicQueued] = useState(false)
+  const navigate = useNavigate()
 
   useEffect(() => {
     setSubsonicQueued(false)
@@ -100,6 +104,10 @@ function TopResultCard({ result, player, onStatus, searchReturn, canImportToSubs
       onStatus(`Could not queue ${result.kind} for Subsonic import: ${result.item.title}`)
     }
   }
+  const importAction = isYt && canImportToSubsonic && !(result.kind === 'song' && (result.item.subsonic_song_id || result.item.subsonic_available)) ? { label: subsonicQueued ? 'Queued for Subsonic' : 'Add to Subsonic', icon: '⇩', disabled: subsonicQueued, run: addToSubsonic } : undefined
+  const play = () => result.kind === 'album' ? player.run(() => api.playAlbum(result.item), 'play') : player.run(() => api.playSong(result.item), 'play')
+  const queue = () => result.kind === 'album' ? player.run(() => api.queueAlbum(result.item)) : player.run(() => api.queueSong(result.item))
+  const albumPath = result.kind === 'album' ? mobileAlbumDetailPath(result.item) : ''
 
   return (
     <section className="search-top-result">
@@ -108,24 +116,31 @@ function TopResultCard({ result, player, onStatus, searchReturn, canImportToSubs
         <Artwork src={artwork} alt={title} size="lg" />
         <div className="top-result-copy">
           <span className="result-kind">{result.kind}</span>
-          <h2>{result.kind === 'album' ? <AlbumLink album={result.item.title} artist={result.item.artist} albumId={albumBrowseId(result.item)} source={result.item.source} /> : title}</h2>
+          <h2>{result.kind === 'album' ? mobile && albumPath ? <Link to={albumPath} state={{ searchReturn }}>{result.item.title}</Link> : <AlbumLink album={result.item.title} artist={result.item.artist} albumId={albumBrowseId(result.item)} source={result.item.source} mobileResolve={mobile} /> : title}</h2>
           <p>{result.kind === 'album'
             ? <><ArtistLink artist={result.item.artist ?? 'Unknown artist'} />{result.item.year ? ` • ${result.item.year}` : ''}</>
-            : <><ArtistLink artist={result.item.artist} />{result.item.album ? <> • <AlbumLink album={result.item.album} artist={result.item.artist} source={result.item.source} /></> : null}</>}</p>
+            : <><ArtistLink artist={result.item.artist} />{result.item.album ? <> • <AlbumLink album={result.item.album} artist={result.item.artist} source={result.item.source} mobileResolve={mobile} /></> : null}</>}</p>
           <div className="top-result-library-state"><SourceBadge source={item.source} /></div>
-          <div className="top-result-actions">
+          {mobile ? <div className="top-result-actions mobile-browse-top-actions">
+            <button className="primary" type="button" onClick={() => void play().catch(err => onStatus(err.message))}>▶ Play</button>
+            <button type="button" onClick={() => void queue().catch(err => onStatus(err.message))}>＋ Queue</button>
+            {result.kind === 'song' ? <MobileSongMenu song={result.item} player={player} onStatus={onStatus} importAction={importAction}/> : <MobileMoreMenu title={title} subtitle={item.artist} artwork={artwork}>{close => <MobileActionList close={close} onError={onStatus} actions={[
+              ...(albumPath ? [{label:'Open album',icon:'◎',run:() => navigate(albumPath, {state:{searchReturn}})}] : []),
+              {label:'Play album',icon:'▶',run:play},{label:'Queue album',icon:'＋',run:queue},...(importAction ? [importAction] : [])
+            ]}/>}</MobileMoreMenu>}
+          </div> : <div className="top-result-actions">
             <button className="primary" onClick={() => result.kind === 'album' ? player.run(() => api.playAlbum(result.item), 'play') : player.run(() => api.playSong(result.item), 'play')}>▶ Play</button>
             <button onClick={() => result.kind === 'album' ? player.run(() => api.queueAlbum(result.item)) : player.run(() => api.queueSong(result.item))}>＋ Add to Queue</button>
             {isYt && canImportToSubsonic ? <button disabled={subsonicQueued} onClick={() => void addToSubsonic()}>S+ {subsonicQueued ? 'Queued' : 'Add to Subsonic'}</button> : null}
             {result.kind === 'album' && albumDetailPath(result.item) ? <Link className="button-link" to={albumDetailPath(result.item)} state={{ searchReturn }}>Open album</Link> : null}
-          </div>
+          </div>}
         </div>
       </article>
     </section>
   )
 }
 
-function SongRow({ song, player, onStatus, canImportToSubsonic }: { song: SearchSong; player: PlayerContext; onStatus: (message: string) => void; canImportToSubsonic: boolean }) {
+function SongRow({ song, player, onStatus, canImportToSubsonic, mobile }: { song: SearchSong; player: PlayerContext; onStatus: (message: string) => void; canImportToSubsonic: boolean; mobile: boolean }) {
   const duration = durationLabel(song)
   const canAdd = song.source === 'ytmusic' || Boolean(song.yt_video_id || song.video_id || song.videoId)
   const [subsonicQueued, setSubsonicQueued] = useState(false)
@@ -141,6 +156,7 @@ function SongRow({ song, player, onStatus, canImportToSubsonic }: { song: Search
       onStatus(`Could not queue track for Subsonic import: ${song.title}`)
     }
   }
+  if (mobile) return <MobileSongRow song={song} player={player} subtitle={[song.artist, song.album].filter(Boolean).join(' · ')} onStatus={onStatus} importAction={canAdd && canImportToSubsonic && song.source !== 'subsonic' && !song.subsonic_song_id && !song.subsonic_available ? {label:subsonicQueued ? 'Queued for Subsonic' : 'Add to Subsonic',icon:'⇩',disabled:subsonicQueued,run:addToSubsonic} : undefined}/>
 
   return (
     <article className="search-song-row search-shared-result-row">
@@ -163,10 +179,10 @@ function SongRow({ song, player, onStatus, canImportToSubsonic }: { song: Search
   )
 }
 
-function AlbumCard({ album, player, onStatus, searchReturn, canImportToSubsonic }: { album: SearchAlbum; player: PlayerContext; onStatus: (message: string) => void; searchReturn: SearchReturnState; canImportToSubsonic: boolean }) {
+function AlbumCard({ album, player, onStatus, searchReturn, canImportToSubsonic, mobile }: { album: SearchAlbum; player: PlayerContext; onStatus: (message: string) => void; searchReturn: SearchReturnState; canImportToSubsonic: boolean; mobile: boolean }) {
   const navigate = useNavigate()
   const browseId = albumBrowseId(album)
-  const albumPath = browseId ? albumDetailPath(album) : ''
+  const albumPath = browseId ? (mobile ? mobileAlbumDetailPath(album) : albumDetailPath(album)) : ''
   const canAdd = album.source === 'ytmusic' || Boolean(browseId)
   const [subsonicQueued, setSubsonicQueued] = useState(false)
 
@@ -193,6 +209,18 @@ function AlbumCard({ album, player, onStatus, searchReturn, canImportToSubsonic 
       onStatus(`Could not queue album for Subsonic import: ${album.title}`)
     }
   }
+  if (mobile) {
+    const content = <><Artwork src={resultArtwork(album)} alt={album.title} size="sm"/><span className="mobile-browse-track-copy"><strong>{albumPath ? album.title : <AlbumLink album={album.title} artist={album.artist} source={album.source} mobileResolve/>}</strong><small>{[album.artist, album.year].filter(Boolean).join(' · ')}</small></span>{album.source === 'subsonic' ? <span className="mobile-browse-library-mark" aria-label="In Subsonic">✓</span> : null}</>
+    return <article className="mobile-browse-track-row">
+      {albumPath ? <Link className="mobile-browse-track-main" to={albumPath} state={{ searchReturn }}>{content}</Link> : <div className="mobile-browse-track-main">{content}</div>}
+      <MobileMoreMenu title={album.title} subtitle={album.artist} artwork={resultArtwork(album)}>{close => <MobileActionList close={close} onError={onStatus} actions={[
+        ...(albumPath ? [{label:'Open album',icon:'◎',run:openAlbum}] : []),
+        {label:'Play album',icon:'▶',run:() => player.run(() => api.playAlbum(album),'play')},
+        {label:'Queue album',icon:'＋',run:() => player.run(() => api.queueAlbum(album))},
+        ...(canAdd && canImportToSubsonic && album.source !== 'subsonic' ? [{label:subsonicQueued ? 'Queued for Subsonic' : 'Add to Subsonic',icon:'⇩',disabled:subsonicQueued,run:addToSubsonic}] : [])
+      ]}/>}</MobileMoreMenu>
+    </article>
+  }
 
   return (
     <article
@@ -214,16 +242,7 @@ function AlbumCard({ album, player, onStatus, searchReturn, canImportToSubsonic 
         <button className="search-row-icon" aria-label={`Play ${album.title}`} data-tooltip="Play" title="Play" onClick={() => player.run(() => api.playAlbum(album), 'play')}>▶</button>
         <button className="search-row-icon search-queue-icon" aria-label={`Add ${album.title} to queue`} data-tooltip="Add to queue" title="Add to queue" onClick={() => player.run(() => api.queueAlbum(album))}>＋</button>
         {canAdd && canImportToSubsonic && album.source !== 'subsonic' ? (
-          <button
-            className="search-row-icon search-library-icon"
-            disabled={subsonicQueued}
-            aria-label={subsonicQueued ? `${album.title} queued for Subsonic import` : `Add ${album.title} to Subsonic`}
-            data-tooltip={subsonicQueued ? 'Queued for Subsonic' : 'Add to Subsonic'}
-            title={subsonicQueued ? 'Queued for Subsonic' : 'Add to Subsonic'}
-            onClick={() => void addToSubsonic()}
-          >
-            S+
-          </button>
+          <button className="search-row-icon search-library-icon" disabled={subsonicQueued} aria-label={subsonicQueued ? `${album.title} queued for Subsonic import` : `Add ${album.title} to Subsonic`} data-tooltip={subsonicQueued ? 'Queued for Subsonic' : 'Add to Subsonic'} title={subsonicQueued ? 'Queued for Subsonic' : 'Add to Subsonic'} onClick={() => void addToSubsonic()}>S+</button>
         ) : <span className="search-row-icon-spacer" aria-hidden="true" />}
       </div>
     </article>
@@ -246,6 +265,8 @@ function ArtistCard({ artist, searchReturn }: { artist: SearchArtist; searchRetu
 export function SearchPage() {
   const player = useOutletContext<PlayerContext>()
   const location = useLocation()
+  const navigate = useNavigate()
+  const mobile = useMobileBrowse()
   const restoredSearch = (location.state as SearchRouteState | null)?.searchReturn
   const [query, setQuery] = useState(restoredSearch?.query ?? '')
   const [mode, setMode] = useState<SearchMode>(restoredSearch?.mode ?? 'hybrid')
@@ -255,7 +276,7 @@ export function SearchPage() {
   const [error, setError] = useState('')
   const [status, setStatus] = useState('')
   const [capabilities, setCapabilities] = useState<Capabilities | null>(null)
-  const [activeResultSection, setActiveResultSection] = useState<ResultSection>('songs')
+  const [activeResultSection, setActiveResultSection] = useState<ResultSection>(mobile ? restoredSearch?.section ?? 'songs' : 'songs')
 
   useEffect(() => {
     if (restoredSearch) return
@@ -273,7 +294,17 @@ export function SearchPage() {
   const selectedMode = availableSearchModes.find((item) => item.id === mode) ?? availableSearchModes[0]
   const featuredResult = useMemo(() => topResult(results), [results])
   const hasResults = results.songs.length > 0 || results.albums.length > 0 || artists.length > 0
-  const currentSearchReturn: SearchReturnState = { query, mode, results, artists }
+  const currentSearchReturn: SearchReturnState = { query, mode, results, artists, ...(mobile ? {section:activeResultSection} : {}) }
+
+  useEffect(() => {
+    if (!mobile) return
+    // Save the current result snapshot in this history entry, so a real Back
+    // from an album/artist restores the search rather than resetting it.
+    const previous = (location.state as SearchRouteState | null)?.searchReturn
+    if (previous?.query === query && previous?.mode === mode && previous?.results === results && previous?.artists === artists && previous?.section === activeResultSection) return
+    if (!query && !hasResults && !previous) return
+    navigate(`${location.pathname}${location.search}`, {replace:true, state:{...location.state, searchReturn:currentSearchReturn}, preventScrollReset:true})
+  }, [mobile, mode, results, artists, activeResultSection])
 
   useEffect(() => {
     api.capabilities()
@@ -328,7 +359,7 @@ export function SearchPage() {
         <h1>Search</h1>
         <form className="search-command" onSubmit={search}>
           <span aria-hidden="true" className="search-command-icon">⌕</span>
-          <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search songs, albums, artists..." autoFocus />
+          <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search songs, albums, artists..." autoFocus={!mobile || !restoredSearch?.results.songs.length && !restoredSearch?.results.albums.length && !restoredSearch?.artists.length} />
           {query ? <button type="button" className="search-clear" onClick={clearSearch} aria-label="Clear search">×</button> : null}
           <button className="primary" disabled={loading || !query.trim()}>{loading ? 'Searching...' : 'Search'}</button>
         </form>
@@ -342,7 +373,7 @@ export function SearchPage() {
 
       {error ? <div className="error-banner">{error}</div> : null}
       {status ? <div className="info-banner">{status}</div> : null}
-      {featuredResult ? <TopResultCard result={featuredResult} player={player} onStatus={setStatus} searchReturn={currentSearchReturn} canImportToSubsonic={Boolean(capabilities?.features.subsonic_import)} /> : null}
+      {featuredResult ? <TopResultCard result={featuredResult} player={player} onStatus={setStatus} searchReturn={currentSearchReturn} canImportToSubsonic={Boolean(capabilities?.features.subsonic_import)} mobile={mobile}/> : null}
 
       {hasResults ? (
         <nav className="search-result-nav" aria-label="Search result sections" role="tablist">
@@ -362,8 +393,8 @@ export function SearchPage() {
                 <span className="search-heading-time">Time</span>
                 <span className="search-heading-actions">Actions</span>
               </div>
-              <div className="search-song-grid">
-                {results.songs.map((song, index) => <SongRow key={`${song.source}-${song.title}-${song.artist}-${index}`} song={song} player={player} onStatus={setStatus} canImportToSubsonic={Boolean(capabilities?.features.subsonic_import)} />)}
+              <div className={`search-song-grid${mobile ? ' mobile-browse-track-list' : ''}`}>
+                {results.songs.map((song, index) => <SongRow key={`${song.source}-${song.title}-${song.artist}-${index}`} song={song} player={player} onStatus={setStatus} canImportToSubsonic={Boolean(capabilities?.features.subsonic_import)} mobile={mobile}/>)}
               </div>
             </>
           ) : (
@@ -391,7 +422,7 @@ export function SearchPage() {
           ) : (
             <div className="search-section-heading"><span>Albums</span></div>
           )}
-          {results.albums.length ? <div className="search-album-strip">{results.albums.map((album, index) => <AlbumCard key={`${album.source}-${album.title}-${album.artist}-${index}`} album={album} player={player} onStatus={setStatus} searchReturn={currentSearchReturn} canImportToSubsonic={Boolean(capabilities?.features.subsonic_import)} />)}</div> : <p className="muted search-empty">{loading ? 'Searching albums…' : query ? 'No album results.' : 'Search to see albums here.'}</p>}
+          {results.albums.length ? <div className={`search-album-strip${mobile ? ' mobile-browse-track-list' : ''}`}>{results.albums.map((album, index) => <AlbumCard key={`${album.source}-${album.title}-${album.artist}-${index}`} album={album} player={player} onStatus={setStatus} searchReturn={currentSearchReturn} canImportToSubsonic={Boolean(capabilities?.features.subsonic_import)} mobile={mobile}/>)}</div> : <p className="muted search-empty">{loading ? 'Searching albums…' : 'No album results.'}</p>}
         </section>
       ) : null}
     </div>

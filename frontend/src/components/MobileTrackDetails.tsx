@@ -28,7 +28,7 @@ function TrackDetails({ track, stationName }: { track: QueueItem; stationName?: 
     finally { setBusy(false) }
   }
   return <div className="mobile-track-details">
-    {status === 'available' ? <span className="mobile-library-status">✓ In Subsonic</span> : status === 'missing' ? <button type="button" onClick={() => void add()} disabled={busy}>＋ Add to Subsonic</button> : status === 'queued' ? <span>Queued for Subsonic</span> : null}
+    {status === 'available' ? <span className="mobile-library-status">✓ In Subsonic</span> : status === 'missing' ? <button className="mobile-subsonic-action" type="button" onClick={() => void add()} disabled={busy}>{busy ? 'Adding…' : '＋ Add to Subsonic'}</button> : status === 'queued' ? <span>Queued for Subsonic</span> : null}
     {error ? <span role="alert">{error}</span> : null}
     {stationName ? <div className="mobile-track-queue"><Link to="/stations">{stationName}</Link></div> : null}
   </div>

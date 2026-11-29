@@ -7,6 +7,7 @@ import { ArtistLink } from '../components/ArtistLink'
 import { AlbumLink } from '../components/AlbumLink'
 import { PlaylistImportModal } from '../components/PlaylistImportModal'
 import { ShareLinkModal, type ShareTarget } from '../components/ShareLinkModal'
+import { MobileSongMenu, samePlayingTrack, useMobileBrowse } from '../components/MobileBrowseActions'
 import type { usePlayer } from '../hooks/usePlayer'
 import '../styles/playlist-detail-actions.css'
 
@@ -72,8 +73,10 @@ function safeFilename(name: string) {
 export function PlaylistEditPage() {
   const { playlistId = '' } = useParams()
   const player = useOutletContext<ReturnType<typeof usePlayer>>()
+  const mobile = useMobileBrowse()
   const [detail, setDetail] = useState<PlaylistDetail | null>(null)
   const [error, setError] = useState('')
+  const [mobileStatus, setMobileStatus] = useState('')
   const [busyTrackId, setBusyTrackId] = useState('')
   const [query, setQuery] = useState('')
   const [searchMode, setSearchMode] = useState<SearchMode>('hybrid')
@@ -105,7 +108,8 @@ export function PlaylistEditPage() {
     }
   }
 
-  useEffect(() => { void load() }, [playlistId])
+  useEffect(() => { setMobileStatus(''); void load() }, [playlistId])
+  useEffect(() => { if (mobile) setOpenTrackMenuId('') }, [mobile])
 
   useEffect(() => {
     api.capabilities()
@@ -238,7 +242,8 @@ export function PlaylistEditPage() {
 
   function playTrack(track: PlaylistTrack) {
     setOpenTrackMenuId('')
-    player.run(() => api.playSong(track), 'play')
+    const action = player.run(() => api.playSong(track), 'play')
+    if (mobile) void action.catch(err => setError(err instanceof Error ? err.message : 'Playback failed'))
   }
 
   function queueTrack(track: PlaylistTrack) {
@@ -367,47 +372,18 @@ export function PlaylistEditPage() {
         </div>
         {playlist ? (
           <div className="playlist-editor-controls playlist-editor-icon-actions" aria-label="Playlist actions">
-            <button
-              className="playlist-editor-action-button primary"
-              onClick={() => player.run(() => api.playPlaylist(playlist.id), 'play')}
-              aria-label="Play playlist"
-              title="Play playlist"
-            >
-              <span aria-hidden="true">▶</span>
-              <span className="playlist-editor-action-tooltip" role="tooltip">Play playlist</span>
+            <button className="playlist-editor-action-button primary" onClick={() => player.run(() => api.playPlaylist(playlist.id), 'play')} aria-label="Play playlist" title="Play playlist">
+              <span aria-hidden="true">▶</span><span className="playlist-editor-action-tooltip" role="tooltip">Play playlist</span>
             </button>
-            <button
-              className="playlist-editor-action-button"
-              onClick={() => player.run(() => api.playPlaylist(playlist.id, true), 'play')}
-              aria-label="Shuffle play"
-              title="Shuffle play"
-            >
-              <span aria-hidden="true">⇄</span>
-              <span className="playlist-editor-action-tooltip" role="tooltip">Shuffle play</span>
+            <button className="playlist-editor-action-button" onClick={() => player.run(() => api.playPlaylist(playlist.id, true), 'play')} aria-label="Shuffle play" title="Shuffle play">
+              <span aria-hidden="true">⇄</span><span className="playlist-editor-action-tooltip" role="tooltip">Shuffle play</span>
             </button>
-            <button
-              type="button"
-              className="playlist-editor-action-button"
-              onClick={() => setImportOpen(true)}
-              aria-label="Import playlist"
-              title="Import playlist"
-            >
-              <svg className="playlist-editor-action-svg" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M12 3v11m0 0 4-4m-4 4-4-4M5 17v3h14v-3" />
-              </svg>
+            <button type="button" className="playlist-editor-action-button" onClick={() => setImportOpen(true)} aria-label="Import playlist" title="Import playlist">
+              <svg className="playlist-editor-action-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m0 0 4-4m-4 4-4-4M5 17v3h14v-3" /></svg>
               <span className="playlist-editor-action-tooltip" role="tooltip">Import playlist</span>
             </button>
-            <button
-              type="button"
-              className="playlist-editor-action-button"
-              onClick={() => void exportPlaylist()}
-              disabled={exporting}
-              aria-label={exporting ? 'Exporting playlist' : 'Export playlist'}
-              title={exporting ? 'Exporting playlist…' : 'Export playlist'}
-            >
-              <svg className="playlist-editor-action-svg" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M12 21V10m0 0-4 4m4-4 4 4M5 7V4h14v3" />
-              </svg>
+            <button type="button" className="playlist-editor-action-button" onClick={() => void exportPlaylist()} disabled={exporting} aria-label={exporting ? 'Exporting playlist' : 'Export playlist'} title={exporting ? 'Exporting playlist…' : 'Export playlist'}>
+              <svg className="playlist-editor-action-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V10m0 0-4 4m4-4 4 4M5 7V4h14v3" /></svg>
               <span className="playlist-editor-action-tooltip" role="tooltip">{exporting ? 'Exporting…' : 'Export playlist'}</span>
             </button>
           </div>
@@ -415,6 +391,7 @@ export function PlaylistEditPage() {
       </header>
 
       {error ? <div className="error-banner">{error}</div> : null}
+      {mobile && mobileStatus ? <div className="info-banner" role="status">{mobileStatus}</div> : null}
 
       <section className="playlist-editor-layout">
         <div className="playlist-editor-track-section">
@@ -429,9 +406,13 @@ export function PlaylistEditPage() {
             <div className="playlist-editor-track-list">
               {detail?.tracks.map((track, index) => (
                 <div
-                  className={`playlist-editor-track-row ${draggedTrackId === track.id ? 'dragging' : ''} ${dragOverTrackId === track.id && draggedTrackId !== track.id ? 'drop-target' : ''}`}
+                  className={`playlist-editor-track-row ${draggedTrackId === track.id ? 'dragging' : ''} ${dragOverTrackId === track.id && draggedTrackId !== track.id ? 'drop-target' : ''}${mobile && samePlayingTrack(track, player.player?.now_playing) ? ' mobile-browse-current' : ''}`}
                   key={track.id}
                   draggable={!isSystemPlaylist && !reorderBusy}
+                  onClick={mobile ? event => {
+                    if (draggedTrackId || reorderBusy || !(event.target instanceof Element) || event.target.closest('button,a,[role="link"],.playlist-editor-drag-handle,.playlist-track-menu-wrap,dialog')) return
+                    playTrack(track)
+                  } : undefined}
                   onDragStart={() => {
                     setDraggedTrackId(track.id)
                     setOpenTrackMenuId('')
@@ -455,67 +436,40 @@ export function PlaylistEditPage() {
                   <span className="playlist-editor-track-number">{index + 1}</span>
                   <Artwork src={trackArtwork(track)} alt={track.title} size="sm" />
                   <div className="playlist-editor-track-meta">
-                    <strong>{track.title}</strong>
-                    <span className="muted"><ArtistLink artist={track.artist} />{track.album ? <> • <AlbumLink album={track.album} artist={track.artist} source={track.source} /></> : null}</span>
+                    {mobile ? <button type="button" className="mobile-playlist-track-play" aria-label={`Play ${track.title}`} onClick={event => { event.stopPropagation(); if (!draggedTrackId && !reorderBusy) playTrack(track) }}><strong>{track.title}</strong></button> : <strong>{track.title}</strong>}
+                    <span className="muted"><ArtistLink artist={track.artist} />{track.album ? <> • <AlbumLink album={track.album} artist={track.artist} source={track.source} mobileResolve={mobile}/></> : null}</span>
                   </div>
                   <span className="playlist-editor-duration">{formatDuration(track.duration_ms)}</span>
                   <div className="playlist-track-menu-wrap">
-                    <button
-                      type="button"
-                      className="playlist-track-menu-button"
-                      aria-label={`More options for ${track.title}`}
-                      aria-expanded={openTrackMenuId === track.id}
-                      onClick={(event) => {
-                        event.stopPropagation()
-                        void toggleTrackMenu(track)
-                      }}
-                    >
-                      ⋯
-                    </button>
+                    {mobile ? <MobileSongMenu song={track} player={player} onStatus={setMobileStatus} excludePlaylistId={playlistId}
+                      onOpen={() => void resolveTrackSubsonicAvailability(track)}
+                      importAction={capabilities?.features.subsonic_import && !trackIsInSubsonic(track) ? {
+                        label: subsonicCheckingTrackIds.has(track.id) ? 'Checking library…' : subsonicQueuedTrackIds.has(track.id) ? 'Queued for Subsonic' : 'Add to Subsonic',
+                        icon:'⇩',disabled:subsonicCheckingTrackIds.has(track.id) || subsonicQueuedTrackIds.has(track.id),run:() => addTrackToSubsonic(track)
+                      } : undefined}
+                      extraActions={[
+                        {label:'Share track',icon:'↗',run:() => shareTrack(track)},
+                        {label:isSystemPlaylist ? 'Unlike track' : 'Remove from playlist',icon:'×',danger:true,disabled:busyTrackId === track.id || reorderBusy,run:() => removeTrack(track.id)},
+                      ]}
+                    /> : <>
+                    <button type="button" className="playlist-track-menu-button" aria-label={`More options for ${track.title}`} aria-expanded={openTrackMenuId === track.id} onClick={(event) => { event.stopPropagation(); void toggleTrackMenu(track) }}>⋯</button>
                     {openTrackMenuId === track.id ? (
                       <div className="playlist-track-menu-popover" role="menu" onClick={(event) => event.stopPropagation()}>
-                        <button type="button" role="menuitem" onClick={() => playTrack(track)}>
-                          <span className="playlist-track-menu-icon" aria-hidden="true">▶</span>
-                          <span>Play now</span>
-                        </button>
-                        <button type="button" role="menuitem" onClick={() => queueTrack(track)}>
-                          <span className="playlist-track-menu-icon" aria-hidden="true">+</span>
-                          <span>Add to queue</span>
-                        </button>
-                        <button type="button" role="menuitem" onClick={() => shareTrack(track)}>
-                          <span className="playlist-track-menu-icon" aria-hidden="true">↗</span>
-                          <span>Share track</span>
-                        </button>
+                        <button type="button" role="menuitem" onClick={() => playTrack(track)}><span className="playlist-track-menu-icon" aria-hidden="true">▶</span><span>Play now</span></button>
+                        <button type="button" role="menuitem" onClick={() => queueTrack(track)}><span className="playlist-track-menu-icon" aria-hidden="true">+</span><span>Add to queue</span></button>
+                        <button type="button" role="menuitem" onClick={() => shareTrack(track)}><span className="playlist-track-menu-icon" aria-hidden="true">↗</span><span>Share track</span></button>
                         {capabilities?.features.subsonic_import && !trackIsInSubsonic(track) ? (
                           subsonicCheckingTrackIds.has(track.id) ? (
-                            <button type="button" role="menuitem" disabled>
-                              <span className="playlist-track-menu-icon playlist-track-menu-icon-subsonic" aria-hidden="true">⇩</span>
-                              <span>Checking library…</span>
-                            </button>
+                            <button type="button" role="menuitem" disabled><span className="playlist-track-menu-icon playlist-track-menu-icon-subsonic" aria-hidden="true">⇩</span><span>Checking library…</span></button>
                           ) : (
-                            <button
-                              type="button"
-                              role="menuitem"
-                              disabled={subsonicQueuedTrackIds.has(track.id)}
-                              onClick={() => void addTrackToSubsonic(track)}
-                            >
-                              <span className="playlist-track-menu-icon playlist-track-menu-icon-subsonic" aria-hidden="true">⇩</span>
-                              <span>{subsonicQueuedTrackIds.has(track.id) ? 'Queued for Subsonic' : 'Add to Subsonic'}</span>
-                            </button>
+                            <button type="button" role="menuitem" disabled={subsonicQueuedTrackIds.has(track.id)} onClick={() => void addTrackToSubsonic(track)}><span className="playlist-track-menu-icon playlist-track-menu-icon-subsonic" aria-hidden="true">⇩</span><span>{subsonicQueuedTrackIds.has(track.id) ? 'Queued for Subsonic' : 'Add to Subsonic'}</span></button>
                           )
                         ) : null}
                         <div className="playlist-track-menu-divider" />
-                        <button
-                          type="button"
-                          role="menuitem"
-                          className="danger"
-                          disabled={busyTrackId === track.id || reorderBusy}
-                          onClick={() => void removeTrack(track.id)}
-                        >
-                          <span>{isSystemPlaylist ? 'Unlike track' : 'Remove from playlist'}</span>
-                        </button>
+                        <button type="button" role="menuitem" className="danger" disabled={busyTrackId === track.id || reorderBusy} onClick={() => void removeTrack(track.id)}><span>{isSystemPlaylist ? 'Unlike track' : 'Remove from playlist'}</span></button>
                       </div>
                     ) : null}
+                    </>}
                   </div>
                 </div>
               ))}
@@ -531,9 +485,7 @@ export function PlaylistEditPage() {
 
           <div className="search-tabs playlist-editor-tabs">
             {SEARCH_MODES.map((mode) => (
-              <button key={mode.id} type="button" className={`tab-button ${searchMode === mode.id ? 'active' : ''}`} onClick={() => setSearchMode(mode.id)}>
-                {mode.label}
-              </button>
+              <button key={mode.id} type="button" className={`tab-button ${searchMode === mode.id ? 'active' : ''}`} onClick={() => setSearchMode(mode.id)}>{mode.label}</button>
             ))}
           </div>
 
@@ -554,9 +506,7 @@ export function PlaylistEditPage() {
                     <span className="muted"><ArtistLink artist={song.artist} />{song.album ? <> • <AlbumLink album={song.album} artist={song.artist} source={song.source} /></> : null}</span>
                   </div>
                   <span className="playlist-editor-add-duration">{formatSearchDuration(song)}</span>
-                  <button disabled={alreadyAdded || addingKey === key} onClick={() => void addSong(song)}>
-                    {alreadyAdded ? 'Added' : addingKey === key ? 'Adding…' : 'Add'}
-                  </button>
+                  <button disabled={alreadyAdded || addingKey === key} onClick={() => void addSong(song)}>{alreadyAdded ? 'Added' : addingKey === key ? 'Adding…' : 'Add'}</button>
                 </div>
               )
             })}
@@ -565,14 +515,7 @@ export function PlaylistEditPage() {
       </section>
 
       <ShareLinkModal target={shareTarget} onClose={() => setShareTarget(null)} />
-
-      <PlaylistImportModal
-        open={importOpen}
-        playlistId={playlistId}
-        playlistName={playlist?.name ?? 'playlist'}
-        onClose={() => setImportOpen(false)}
-        onImported={load}
-      />
+      <PlaylistImportModal open={importOpen} playlistId={playlistId} playlistName={playlist?.name ?? 'playlist'} onClose={() => setImportOpen(false)} onImported={load} />
     </div>
   )
 }

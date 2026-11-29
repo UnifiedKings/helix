@@ -4,10 +4,10 @@ import { api } from '../api/client'
 import type { AlbumDetail, SearchAlbum, SearchSong } from '../api/types'
 import { Artwork } from '../components/Artwork'
 import { ArtistLink } from '../components/ArtistLink'
+import { MobileActionList, MobileBackButton, MobileMoreMenu, MobileSongRow, useMobileBrowse } from '../components/MobileBrowseActions'
 import type { usePlayer } from '../hooks/usePlayer'
 
 type PlayerContext = ReturnType<typeof usePlayer>
-
 
 function albumToSearchAlbum(album: AlbumDetail): SearchAlbum {
   return {
@@ -60,16 +60,29 @@ export function AlbumDetailPage() {
   const searchReturn = (location.state as { searchReturn?: unknown } | null)?.searchReturn
   const searchReturnState = searchReturn ? { searchReturn } : undefined
   const player = useOutletContext<PlayerContext>()
+  const mobile = useMobileBrowse()
   const [album, setAlbum] = useState<AlbumDetail | null>(null)
   const [error, setError] = useState('')
   const [status, setStatus] = useState<{ message: string; item: string } | null>(null)
   const [loading, setLoading] = useState(true)
   const [albumImportQueued, setAlbumImportQueued] = useState(false)
   const [queuedTrackImports, setQueuedTrackImports] = useState<Set<string>>(() => new Set())
+  const [mobileImportAllowed, setMobileImportAllowed] = useState(false)
+  const [mobileStatus, setMobileStatus] = useState('')
+  const [loadedKey, setLoadedKey] = useState('')
+  const albumKey = `${browseId}:${albumSource || ''}`
+
+  useEffect(() => {
+    if (!mobile) return
+    let cancelled = false
+    void api.capabilities().then(c => { if (!cancelled) setMobileImportAllowed(Boolean(c.features.subsonic_import)) }).catch(() => { if (!cancelled) setMobileImportAllowed(false) })
+    return () => { cancelled = true }
+  }, [mobile])
 
   useEffect(() => {
     setAlbumImportQueued(false)
     setQueuedTrackImports(new Set())
+    setMobileStatus('')
   }, [browseId, albumSource])
 
   useEffect(() => {
@@ -79,9 +92,9 @@ export function AlbumDetailPage() {
       setError('')
       try {
         const data = await api.album(browseId, albumSource)
-        if (!cancelled) setAlbum(data)
+        if (!cancelled) { setAlbum(data); setLoadedKey(albumKey) }
       } catch (err) {
-        if (!cancelled) setError(err instanceof Error ? err.message : 'Could not load album')
+        if (!cancelled) { setError(err instanceof Error ? err.message : 'Could not load album'); if (mobile) setAlbum(null); setLoadedKey(albumKey) }
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -126,11 +139,13 @@ export function AlbumDetailPage() {
     }
   }
 
-  if (loading) return <div className="page-stack"><p className="muted">Loading album…</p></div>
+  if (loading || (mobile && loadedKey !== albumKey)) return <div className="page-stack">{mobile ? <MobileBackButton searchReturn={searchReturn}/> : null}<p className="muted">Loading album…</p></div>
 
   return (
-    <div className="page-stack detail-page album-detail-page">
+    <div className={`page-stack detail-page album-detail-page${mobile ? ' mobile-browse-page' : ''}`}>
+      {mobile ? <MobileBackButton searchReturn={searchReturn}/> : null}
       {error ? <div className="error-banner">{error}</div> : null}
+      {mobile && mobileStatus ? <div className="info-banner" role="status">{mobileStatus}</div> : null}
       {status ? (
         <div className="album-import-notice" role="status" aria-live="polite">
           <span className="album-import-notice-icon" aria-hidden="true">✓</span>
@@ -142,7 +157,38 @@ export function AlbumDetailPage() {
           <button className="album-import-notice-close" type="button" aria-label="Dismiss notification" onClick={() => setStatus(null)}>×</button>
         </div>
       ) : null}
-      {album ? (
+      {album ? mobile ? <>
+        <section className="mobile-browse-hero mobile-album-hero">
+          <Artwork src={album.art_url || album.thumbnail_url} alt={album.title} size="lg"/>
+          <div className="mobile-browse-hero-copy">
+            <h1>{album.title}</h1>
+            <p className="mobile-browse-artist"><ArtistLink artist={album.artist}/></p>
+            <p className="mobile-browse-meta">{album.year ? `${album.year} · ` : ''}{albumSummary}</p>
+            {albumIsInSubsonic ? <span className="mobile-browse-library-mark">✓ In Subsonic</span> : null}
+          </div>
+        </section>
+        <div className="mobile-browse-primary-actions">
+          <button type="button" className="primary" onClick={() => void player.run(() => api.playAlbum(albumToSearchAlbum(album)), 'play').catch(err => setError(err.message))}>▶ Play album</button>
+          <button type="button" onClick={() => void player.run(() => api.queueAlbum(albumToSearchAlbum(album))).catch(err => setError(err.message))}>＋ Queue</button>
+          <MobileMoreMenu title={album.title} subtitle={album.artist} artwork={album.art_url || album.thumbnail_url}>{close => <MobileActionList close={close} onError={setError} actions={[
+            { label: 'Play album', icon: '▶', run: () => player.run(() => api.playAlbum(albumToSearchAlbum(album)), 'play') },
+            { label: 'Queue album', icon: '＋', run: () => player.run(() => api.queueAlbum(albumToSearchAlbum(album))) },
+            ...(!albumIsInSubsonic && mobileImportAllowed ? [{ label: albumImportQueued ? 'Queued for Subsonic' : 'Add album to Subsonic', icon: '⇩', disabled: albumImportQueued, run: addAlbumToSubsonic }] : []),
+          ]}/>}</MobileMoreMenu>
+        </div>
+        <section className="mobile-browse-section" aria-labelledby="album-tracks-heading">
+          <div className="mobile-browse-section-heading"><h2 id="album-tracks-heading">Tracks</h2><span>{albumSummary}</span></div>
+          <div className="mobile-browse-track-list">
+            {album.tracks.map((track, index) => {
+              const song = trackToSong(track, album)
+              const inLibrary = Boolean(song.subsonic_song_id || song.source === 'subsonic' || song.subsonic_available)
+              const importKey = song.yt_video_id || song.video_id || song.subsonic_song_id || `${song.artist}-${song.title}-${index}`
+              const queued = queuedTrackImports.has(importKey)
+              return <MobileSongRow key={`${importKey}-${index}`} song={song} player={player} index={index} showArtwork={false} duration={durationLabel(song)} subtitle={song.artist !== album.artist ? song.artist : undefined} onStatus={setMobileStatus} allowAlbum={false} importAction={!inLibrary && mobileImportAllowed ? {label: queued ? 'Queued for Subsonic' : 'Add to Subsonic', icon: '⇩', disabled: queued, run: () => addTrackToSubsonic(song, importKey)} : undefined}/>
+            })}
+          </div>
+        </section>
+      </> : (
         <>
           <section className="album-detail-hero">
             <Artwork src={album.art_url || album.thumbnail_url} alt={album.title} size="lg" />

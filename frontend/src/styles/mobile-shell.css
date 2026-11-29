@@ -614,7 +614,27 @@
   #root .helix-mobile-shell .mq-copy strong { font-size:.86rem; font-weight:600; }
   #root .helix-mobile-shell .mq-copy small { color:var(--muted); font-size:.74rem; }
   #root .helix-mobile-shell .mq-current .mq-copy strong, #root .helix-mobile-shell .mq-playing { color:var(--accent-bright); }
-  #root .helix-mobile-shell .mq-playing { font-size:.72rem; flex:none; letter-spacing:1px; }
+  #root .helix-mobile-shell .mq-playing {
+    display:flex; align-items:center; justify-content:center; gap:2px;
+    width:28px; height:22px; flex:0 0 28px; color:var(--accent-bright);
+  }
+  #root .helix-mobile-shell .mq-playing > i {
+    display:block; flex:0 0 3px; width:3px; height:16px;
+    background:currentColor; border-radius:2px; transform-origin:center;
+    transform:scaleY(.45);
+  }
+  #root .helix-mobile-shell .mq-playing.is-playing > i { animation:mq-equalizer 780ms ease-in-out infinite alternate; }
+  #root .helix-mobile-shell .mq-playing.is-playing > i:nth-child(2) { animation-duration:510ms; animation-delay:-230ms; }
+  #root .helix-mobile-shell .mq-playing.is-playing > i:nth-child(3) { animation-duration:660ms; animation-delay:-410ms; }
+  @keyframes mq-equalizer { from { transform:scaleY(.3); } to { transform:scaleY(1); } }
+  @media (prefers-reduced-motion:reduce) {
+    #root .helix-mobile-shell .mq-playing.is-playing > i { animation:none; }
+    #root .helix-mobile-shell .mq-playing.is-playing > i:nth-child(2) { transform:scaleY(.9); }
+  }
+  #root .helix-mobile-shell .mq-playing[hidden] { visibility:hidden; }
+  #root .helix-mobile-shell .mq-playing.is-reduced-motion > i,
+  #root .helix-mobile-shell .mq-playing.is-paused > i { animation:none !important; }
+  #root .helix-mobile-shell .mq-playing.is-playing.is-reduced-motion > i:nth-child(2) { transform:scaleY(.9); }
   #root .helix-mobile-shell :is(.mq-remove,.mq-grip) { display:grid; place-items:center; width:40px; height:44px; min-width:40px; flex:0 0 40px; padding:0; color:var(--muted); background:none; border:0; border-radius:0; box-shadow:none; transform:none; font-size:1.25rem; }
   #root .helix-mobile-shell .mq-grip { touch-action:none; cursor:grab; user-select:none; -webkit-user-select:none; }
   #root .helix-mobile-shell .mq-summary { flex:none; padding:11px 14px; border-top:1px solid var(--border-soft); color:var(--muted); font-size:.75rem; background:var(--queue-bg,var(--surface)); }
@@ -686,4 +706,187 @@
     padding-top:44px !important; padding-bottom:calc(var(--mq-handle-height) + 4px) !important;
   }
   #root .helix-mobile-shell .mq-close-handle { height:44px; }
+}
+
+/* Draft 7 — mobile playlists. All overrides are limited to the mobile shell. */
+@media (max-width:700px) {
+  #root .helix-mobile-shell .playlists-library-grid { gap:16px 12px !important; }
+  #root .helix-mobile-shell .playlist-library-art-wrap > .playlist-library-play {
+    width:34px !important; min-width:34px !important; height:34px !important;
+    background:rgba(8,12,18,.78) !important; color:#fff !important;
+    border:1px solid var(--accent-bright,var(--accent)) !important; box-shadow:none !important;
+    font-size:13px !important; padding-left:2px !important;
+  }
+  #root .helix-mobile-shell .playlist-library-art-wrap,
+  #root .helix-mobile-shell .playlist-library-art-link,
+  #root .helix-mobile-shell .playlist-library-art-wrap .artwork { border-radius:5px !important; }
+  #root .helix-mobile-shell .playlist-library-meta-row { margin:7px 0 0 !important; align-items:start !important; }
+  #root .helix-mobile-shell .playlist-library-title { white-space:normal !important; display:-webkit-box !important; -webkit-box-orient:vertical; -webkit-line-clamp:2; line-height:1.25 !important; overflow:hidden; overflow-wrap:anywhere; }
+  #root .helix-mobile-shell .playlist-library-track-count { margin:3px 0 0 !important; font-size:.78rem !important; }
+  #root .helix-mobile-shell .playlist-editor-page { display:flex !important; flex-direction:column !important; gap:12px !important; min-width:0; }
+  #root .helix-mobile-shell .playlist-editor-back { align-self:start; margin:0 !important; padding:4px 0 !important; font-size:.85rem !important; }
+  #root .helix-mobile-shell .playlist-editor-header {
+    display:grid !important; grid-template-columns: minmax(76px, min(29vw,112px)) minmax(0,1fr) !important;
+    grid-template-rows:auto auto !important; align-items:center !important; gap:12px !important;
+    padding:4px 0 12px !important; margin:0 !important; min-height:0 !important; height:auto !important;
+    border:0 !important; border-bottom:1px solid var(--border-soft) !important; background:none !important; border-radius:0 !important;
+    box-shadow:none !important; text-align:left !important;
+  }
+  #root .helix-mobile-shell .playlist-editor-cover { grid-area:1/1 !important; width:100% !important; height:auto !important; aspect-ratio:1; margin:0 !important; }
+  #root .helix-mobile-shell .playlist-editor-cover .artwork { width:100% !important; height:100% !important; aspect-ratio:1; border-radius:5px !important; }
+  #root .helix-mobile-shell .playlist-editor-summary { grid-area:1/2 !important; min-width:0 !important; text-align:left !important; margin:0 !important; padding:0 !important; }
+  #root .helix-mobile-shell .playlist-editor-summary h1 { margin:0 0 5px !important; font-size:clamp(1.2rem,5vw,1.65rem) !important; line-height:1.2 !important; overflow-wrap:anywhere; text-align:left !important; }
+  #root .helix-mobile-shell .playlist-editor-count { font-size:.8rem !important; margin:0 !important; }
+  #root .helix-mobile-shell .playlist-editor-controls.playlist-editor-icon-actions { grid-area:2/1/3/3 !important; display:flex !important; flex-direction:row !important; flex-wrap:wrap !important; align-items:center !important; justify-content:space-between !important; gap:8px !important; width:100% !important; margin:0 !important; padding:0 8px !important; }
+  #root .helix-mobile-shell .playlist-editor-controls .playlist-editor-action-button { width:44px !important; height:44px !important; flex:0 0 44px !important; border-radius:50% !important; margin:0 !important; }
+  #root .helix-mobile-shell .playlist-editor-controls .playlist-editor-action-button:not(.primary) { background:transparent !important; border:0 !important; box-shadow:none !important; }
+  #root .helix-mobile-shell .playlist-editor-action-tooltip { display:none !important; }
+  #root .helix-mobile-shell .playlist-editor-layout { display:flex !important; flex-direction:column !important; gap:14px !important; min-width:0 !important; margin:0 !important; padding:0 !important; }
+  #root .helix-mobile-shell :is(.playlist-editor-track-section,.playlist-editor-add-panel) { width:100% !important; min-width:0 !important; padding:0 !important; margin:0 !important; border:0 !important; border-radius:0 !important; background:none !important; box-shadow:none !important; }
+  #root .helix-mobile-shell .playlist-editor-section-heading { display:flex !important; flex-wrap:wrap; align-items:center !important; gap:4px 10px !important; padding:0 0 8px !important; margin:0 !important; }
+  #root .helix-mobile-shell .playlist-editor-section-heading h2 { font-size:1rem !important; margin:0 !important; }
+  #root .helix-mobile-shell .playlist-editor-section-heading .muted { font-size:.7rem !important; }
+  #root .helix-mobile-shell .playlist-editor-track-list { display:block !important; height:auto !important; max-height:none !important; overflow:visible !important; }
+  #root .helix-mobile-shell .playlist-editor-track-row { display:grid !important; grid-template-columns:22px 42px minmax(0,1fr) 40px 40px !important; grid-template-rows:auto !important; align-items:center !important; gap:6px !important; min-width:0 !important; min-height:58px !important; height:auto !important; margin:0 !important; padding:7px 0 !important; border:0 !important; border-bottom:1px solid var(--border-soft) !important; border-radius:0 !important; box-shadow:none !important; position:relative !important; transform:none !important; }
+  #root .helix-mobile-shell .playlist-editor-track-row[draggable="false"] { grid-template-columns:22px 42px minmax(0,1fr) 40px !important; }
+  #root .helix-mobile-shell .playlist-editor-track-row > .playlist-editor-track-number { grid-area:1/1 !important; text-align:center; font-size:.7rem !important; }
+  #root .helix-mobile-shell .playlist-editor-track-row > .artwork { grid-area:1/2 !important; width:42px !important; height:42px !important; margin:0 !important; }
+  #root .helix-mobile-shell .playlist-editor-track-row > .playlist-editor-track-meta { grid-area:1/3 !important; min-width:0 !important; overflow:hidden !important; }
+  #root .helix-mobile-shell .playlist-editor-track-meta strong { font-size:.86rem !important; white-space:nowrap !important; overflow:hidden !important; text-overflow:ellipsis !important; display:block !important; }
+  #root .helix-mobile-shell .playlist-editor-track-meta > .muted { display:block !important; font-size:.75rem !important; white-space:nowrap !important; overflow:hidden !important; text-overflow:ellipsis !important; }
+  #root .helix-mobile-shell .playlist-editor-track-row > .playlist-editor-duration { display:none !important; }
+  #root .helix-mobile-shell .playlist-editor-track-row > .playlist-track-menu-wrap { grid-area:1/4 !important; position:static !important; width:40px !important; margin:0 !important; }
+  #root .helix-mobile-shell .playlist-track-menu-button { width:40px !important; height:44px !important; min-width:0 !important; padding:0 !important; }
+  #root .helix-mobile-shell .playlist-editor-track-row > .playlist-editor-drag-handle { grid-area:1/5 !important; display:grid !important; place-items:center; width:40px !important; height:48px !important; margin:0 !important; padding:0 !important; touch-action:none !important; user-select:none; -webkit-user-select:none; font-size:1.1rem !important; cursor:grab; }
+  #root .helix-mobile-shell .playlist-editor-track-row[draggable="false"] > .playlist-editor-drag-handle { display:none !important; }
+  #root .helix-mobile-shell .playlist-editor-track-row.mobile-playlist-drag-source { opacity:.55; background:var(--accent-soft) !important; }
+  #root .helix-mobile-shell .playlist-editor-track-row.drop-target { box-shadow:inset 0 2px var(--accent-bright,var(--accent)) !important; }
+  #root .helix-mobile-shell .playlist-editor-track-list.mobile-playlist-dragging { user-select:none; -webkit-user-select:none; }
+  #root .helix-mobile-shell .playlist-editor-search-form { display:flex !important; gap:6px; min-width:0; }
+  #root .helix-mobile-shell .playlist-editor-search-form input { min-width:0 !important; flex:1; }
+  #root .helix-mobile-shell .playlist-editor-add-row { display:grid !important; grid-template-columns:42px minmax(0,1fr) auto !important; align-items:center; gap:6px; }
+  #root .helix-mobile-shell .playlist-editor-add-duration { display:none !important; }
+  /* Preserve the original menu actions and dismissal handlers, but present them as sheets. */
+  #root .helix-mobile-shell .playlist-library-card:has(.playlist-library-menu[open]),
+  #root .helix-mobile-shell .playlist-library-meta-row:has(.playlist-library-menu[open]),
+  #root .helix-mobile-shell .playlist-library-menu[open],
+  #root .helix-mobile-shell .playlist-editor-track-row:has(.playlist-track-menu-popover) { transform:none !important; filter:none !important; overflow:visible !important; z-index:auto !important; }
+  #root .helix-mobile-shell .playlist-library-menu[open]::before,
+  #root .helix-mobile-shell .playlist-track-menu-wrap:has(.playlist-track-menu-popover)::before { content:''; position:fixed; inset:0; background:#0009; z-index:180; }
+  #root .helix-mobile-shell :is(.playlist-card-menu-popover,.playlist-track-menu-popover) { position:fixed !important; inset:auto 0 0 !important; transform:none !important; width:100% !important; min-width:0 !important; max-width:none !important; height:auto !important; max-height:min(75dvh,560px) !important; overflow-y:auto !important; z-index:181 !important; padding:18px 16px calc(12px + env(safe-area-inset-bottom,0px)) !important; margin:0 !important; border:0 !important; border-top:1px solid var(--border-soft) !important; border-radius:12px 12px 0 0 !important; background:var(--surface-raised,var(--surface)) !important; box-shadow:0 -8px 35px #0007 !important; box-sizing:border-box; }
+  #root .helix-mobile-shell :is(.playlist-card-menu-popover,.playlist-track-menu-popover)::before { content:''; display:block; width:32px; height:3px; border-radius:3px; background:var(--muted); margin:0 auto 10px; opacity:.65; }
+  #root .helix-mobile-shell :is(.playlist-card-menu-popover,.playlist-track-menu-popover) > :is(button,a) { display:flex !important; align-items:center !important; width:100% !important; min-height:46px !important; padding:10px 8px !important; margin:0 !important; font-size:.95rem !important; text-align:left !important; white-space:normal !important; overflow-wrap:anywhere; border-radius:0 !important; }
+  #root .helix-mobile-shell .app-main-area:has(.playlist-library-menu[open],.playlist-track-menu-popover,.playlist-import-backdrop) { z-index:160 !important; }
+  /* Import: one viewport-bound modal, four fitting source tabs, scrolling body. */
+  #root .helix-mobile-shell .playlist-import-backdrop { position:fixed !important; inset:0 !important; display:flex !important; padding:0 !important; z-index:220 !important; }
+  #root .helix-mobile-shell .playlist-import-modal { display:flex !important; flex-direction:column !important; width:100% !important; max-width:none !important; height:100dvh !important; max-height:100dvh !important; min-height:0 !important; margin:0 !important; padding:0 !important; border-radius:0 !important; overflow:hidden !important; box-sizing:border-box; }
+  #root .helix-mobile-shell .playlist-import-modal-header { flex:0 0 auto !important; padding:12px 14px !important; }
+  #root .helix-mobile-shell .playlist-import-modal-header .playlist-import-eyebrow { display:none !important; }
+  #root .helix-mobile-shell .playlist-import-modal-header h2 { font-size:1.2rem !important; margin:0 !important; }
+  #root .helix-mobile-shell .playlist-import-source-tabs { flex:0 0 auto !important; display:grid !important; grid-template-columns:repeat(4,minmax(0,1fr)) !important; width:100% !important; gap:0 !important; padding:0 !important; margin:0 !important; overflow:visible !important; }
+  #root .helix-mobile-shell .playlist-import-source-tabs > button { width:100% !important; min-width:0 !important; min-height:44px !important; padding:8px 2px !important; font-size:clamp(.7rem,3.5vw,.9rem) !important; white-space:normal !important; border-radius:0 !important; }
+  #root .helix-mobile-shell :is(.playlist-import-setup,.playlist-import-review) { flex:1 1 0 !important; display:block !important; min-height:0 !important; min-width:0 !important; overflow-y:auto !important; overflow-x:hidden !important; padding:14px !important; }
+  #root .helix-mobile-shell .playlist-import-instructions { border:0 !important; background:none !important; padding:0 !important; margin:0 0 16px !important; }
+  #root .helix-mobile-shell .playlist-import-instructions h3 { font-size:1rem !important; margin:0 0 5px !important; }
+  #root .helix-mobile-shell .playlist-import-instructions p { font-size:.85rem !important; margin:0 !important; }
+  #root .helix-mobile-shell :is(.playlist-import-field,.playlist-import-file-field) { display:flex !important; flex-direction:column !important; align-items:stretch !important; gap:8px !important; width:100% !important; min-width:0 !important; padding:12px !important; margin:0 0 10px !important; box-sizing:border-box; font-size:.82rem !important; overflow-wrap:anywhere; }
+  #root .helix-mobile-shell :is(.playlist-import-field,.playlist-import-file-field) input { width:100% !important; max-width:100% !important; min-width:0 !important; font-size:16px !important; padding:8px !important; box-sizing:border-box; }
+  #root .helix-mobile-shell .playlist-import-file-field input::file-selector-button { font-size:.8rem; margin-right:6px; }
+  #root .helix-mobile-shell .playlist-import-footer { flex:0 0 auto !important; display:flex !important; justify-content:space-between !important; align-items:center !important; gap:8px !important; padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px)) !important; margin:0 !important; }
+  #root .helix-mobile-shell .playlist-import-footer-actions { display:flex !important; flex-wrap:wrap !important; justify-content:flex-end !important; align-items:center; gap:4px 8px !important; min-width:0; }
+  #root .helix-mobile-shell .playlist-import-footer button { min-height:44px !important; min-width:0 !important; padding:8px 12px !important; font-size:.85rem !important; white-space:normal !important; }
+  #root .helix-mobile-shell :is(.playlist-import-review-summary,.playlist-import-review-tools,.playlist-import-counts) { display:flex !important; flex-wrap:wrap !important; gap:8px !important; min-width:0 !important; }
+  #root .helix-mobile-shell .playlist-import-track-list { max-height:none !important; overflow:visible !important; }
+  #root .helix-mobile-shell .playlist-import-track { display:grid !important; grid-template-columns:22px 36px minmax(0,1fr) !important; gap:6px !important; align-items:center !important; min-width:0 !important; }
+  #root .helix-mobile-shell .playlist-import-track-side { grid-column:3 !important; display:flex !important; flex-wrap:wrap !important; gap:5px !important; }
+  #root .helix-mobile-shell .playlist-import-track > select { grid-column:1/-1 !important; width:100% !important; min-width:0 !important; }
+}
+@media (max-width:700px) {
+  #root .helix-mobile-shell > .playlist-editor-track-row.mobile-playlist-drag-ghost {
+    position:fixed !important; z-index:200 !important; pointer-events:none !important;
+    background:var(--surface-raised,var(--surface)) !important; opacity:.94 !important;
+    border:1px solid var(--accent) !important; box-shadow:0 6px 22px #0008 !important;
+  }
+  #root .helix-mobile-shell .playlist-library-menu[open],
+  #root .helix-mobile-shell .playlist-track-menu-wrap:has(.playlist-track-menu-popover) { z-index:182 !important; }
+}
+
+
+/* Draft 8: admin-only responsive settings, using the personal settings navigation. */
+@media (max-width: 700px) {
+  #root .mobile-page-admin-settings .settings-page-admin { min-width:0; width:100%; gap:12px !important; }
+  #root .mobile-page-admin-settings .settings-page-admin .settings-page-header { display:flex !important; flex-direction:column; align-items:stretch; gap:8px; margin:0 !important; }
+  #root .mobile-page-admin-settings .settings-page-admin .settings-page-header > div:first-child { display:none; }
+  #root .mobile-page-admin-settings .settings-page-admin .settings-page-actions { display:flex !important; flex-direction:row !important; align-items:center; justify-content:flex-end; gap:8px; width:100%; }
+  #root .mobile-page-admin-settings .settings-page-actions button { min-height:40px; width:auto !important; flex:0 1 auto; }
+  #root .mobile-page-admin-settings .settings-section-content { min-width:0; width:100%; padding:0 !important; }
+  #root .mobile-page-admin-settings .settings-section-heading { margin:0 0 12px !important; padding:0 !important; }
+  #root .mobile-page-admin-settings .settings-section-heading h2 { font-size:1.25rem !important; margin:0 0 4px; }
+  #root .mobile-page-admin-settings .settings-section-heading p { font-size:.85rem; line-height:1.45; margin:0; }
+  #root .mobile-page-admin-settings .admin-create-user { display:grid !important; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:8px !important; margin:12px 0 18px !important; padding:0 0 14px !important; border-bottom:1px solid var(--border-soft); }
+  #root .mobile-page-admin-settings .admin-create-user input { grid-column:1/-1; }
+  #root .mobile-page-admin-settings .admin-create-user :is(input,select,button) { min-width:0; width:100%; min-height:44px; box-sizing:border-box; font-size:.9rem; }
+  #root .mobile-page-admin-settings .admin-account-user-list { display:flex !important; flex-direction:column; gap:0 !important; }
+  #root .mobile-page-admin-settings .admin-account-user { display:grid !important; grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:center; gap:8px 12px !important; padding:12px 0 !important; margin:0 !important; border:0 !important; border-bottom:1px solid var(--border-soft) !important; border-radius:0 !important; background:none !important; }
+  #root .mobile-page-admin-settings .admin-account-user-identity { grid-column:1/-1; min-width:0; overflow-wrap:anywhere; }
+  #root .mobile-page-admin-settings .admin-account-user-identity strong { font-size:1rem; }
+  #root .mobile-page-admin-settings .admin-account-user-identity small { font-size:.78rem; }
+  #root .mobile-page-admin-settings .admin-account-user > select { grid-column:1; grid-row:2; width:100%; min-width:0; min-height:42px; font-size:.85rem; }
+  #root .mobile-page-admin-settings .admin-account-user > button { grid-column:2; grid-row:2; }
+  #root .mobile-page-admin-settings .admin-user-permission-toggle, #root .mobile-page-admin-settings .admin-user-permission-fixed { grid-column:1/-1; grid-row:3; min-width:0; font-size:.85rem; }
+  #root .mobile-page-admin-settings .admin-user-permission-toggle { display:flex; justify-content:space-between; align-items:center; min-height:44px; gap:8px; }
+  #root .mobile-page-admin-settings .admin-account-actions { grid-column:1/-1; display:grid !important; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:8px; width:100%; }
+  #root .mobile-page-admin-settings .admin-account-user > button, #root .mobile-page-admin-settings .admin-account-actions button, #root .mobile-page-admin-settings .admin-password-reset-row button { min-height:44px; min-width:0; width:100%; padding:6px 8px !important; font-size:.82rem; border-radius:5px; box-shadow:none; }
+  #root .mobile-page-admin-settings .admin-password-reset-row { grid-column:1/-1; display:grid !important; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:8px; }
+  #root .mobile-page-admin-settings .admin-password-reset-row input { grid-column:1/-1; width:100%; min-width:0; }
+  #root .mobile-page-admin-settings .settings-card { min-width:0; max-width:100%; }
+  #root .mobile-page-admin-settings .settings-control-row { min-width:0; flex-wrap:wrap; gap:8px; }
+  #root .mobile-page-admin-settings .settings-control-row > div { min-width:0; overflow-wrap:anywhere; }
+  #root .mobile-page-admin-settings .settings-control-row :is(input:not([type=checkbox]),select,textarea) { max-width:100%; min-width:0; }
+  #root .mobile-page-admin-settings .admin-status-grid { grid-template-columns:repeat(2,minmax(0,1fr)) !important; gap:8px; }
+  #root .mobile-page-admin-settings .settings-diagnostics pre { max-width:100%; overflow:auto; }
+  #root .mobile-page-admin-settings .settings-obsolete-note code { overflow-wrap:anywhere; white-space:normal; }
+}
+
+/* Draft 9: secondary mobile navigation and a compact account footer. */
+@media (max-width:700px) {
+  #root .helix-mobile-shell > .app-sidebar .sidebar-account-card {
+    display:grid !important; grid-template-columns:40px minmax(0,1fr) 44px !important;
+    grid-template-rows:auto !important; align-items:center !important; gap:10px !important;
+    text-align:left !important; padding:10px 12px !important;
+  }
+  #root .helix-mobile-shell > .app-sidebar .sidebar-account-card .sidebar-profile-avatar {
+    width:40px !important; min-width:40px !important; height:40px !important; margin:0 !important;
+  }
+  #root .helix-mobile-shell > .app-sidebar .sidebar-account-copy {
+    display:flex !important; flex-direction:column !important; align-items:flex-start !important;
+    justify-content:center !important; min-width:0 !important; gap:3px !important; text-align:left !important;
+    margin:0 !important; padding:0 !important;
+  }
+  #root .helix-mobile-shell > .app-sidebar .sidebar-account-copy > :is(strong,span) {
+    display:block !important; max-width:100%; min-width:0; overflow:hidden;
+    text-overflow:ellipsis; white-space:nowrap; line-height:1.3; margin:0 !important;
+  }
+  #root .helix-mobile-shell > .app-sidebar .sidebar-account-copy > strong { font-size:.92rem; font-weight:650; }
+  #root .helix-mobile-shell > .app-sidebar .sidebar-account-copy > span { font-size:.75rem; color:var(--muted); }
+  #root .helix-mobile-shell > .app-sidebar .sidebar-account-chevron { width:44px !important; min-width:44px !important; height:44px !important; margin:0 !important; padding:0 !important; }
+}
+
+/* Draft 10: restore the existing album navigation on mobile Home only. */
+@media (max-width:700px) {
+  #root .helix-mobile-home .mobile-player-surface .now-playing-info .now-playing-meta > .album-inline-link {
+    display:block !important; width:fit-content !important; max-width:100% !important;
+    margin:2px auto 0 !important; padding:0 4px !important; min-width:0 !important;
+    color:var(--muted) !important; font-size:.78em !important; line-height:1.35;
+    text-align:center !important; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+  }
+  #root .helix-mobile-home .mobile-player-surface .mobile-track-details > button.mobile-subsonic-action {
+    display:inline-flex !important; align-items:center; justify-content:center;
+    min-height:30px !important; width:auto !important; padding:3px 10px !important;
+    border:0 !important; border-radius:0 !important; background:transparent !important;
+    color:var(--accent-bright,var(--accent)) !important; box-shadow:none !important;
+    font-size:inherit !important; font-weight:600; line-height:1.25; transform:none !important;
+  }
+  #root .helix-mobile-home .mobile-player-surface .mobile-track-details > button.mobile-subsonic-action:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  #root .helix-mobile-home .mobile-player-surface .mobile-track-details > button.mobile-subsonic-action:disabled { opacity:.6; }
 }

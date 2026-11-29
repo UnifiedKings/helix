@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type PointerEvent as ReactPointerEvent } from 'react'
 import { api } from '../api/client'
-import type { PlayerState, QueueItem } from '../api/types'
+import type { PlayerState, QueueItem, UserSettingsPayload } from '../api/types'
 import { Artwork } from './Artwork'
 
 type Props = {
@@ -27,6 +27,19 @@ export function MobileQueueSheet({ player, refresh, run, open, offset, handle }:
   const [dragging, setDragging] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [showPlayingIndicator, setShowPlayingIndicator] = useState(true)
+  const [reduceMotion, setReduceMotion] = useState(false)
+  useEffect(() => {
+    let cancelled = false, updated = false
+    const apply = (payload: UserSettingsPayload) => {
+      setShowPlayingIndicator(payload.settings.queue_show_playing_indicator !== false)
+      setReduceMotion(Boolean(payload.settings.appearance_reduce_motion))
+    }
+    const listener = (event: Event) => { updated = true; apply((event as CustomEvent<UserSettingsPayload>).detail) }
+    window.addEventListener('helix-user-settings-updated', listener)
+    void api.userSettings().then(payload => { if (!cancelled && !updated) apply(payload) }).catch(() => {})
+    return () => { cancelled = true; window.removeEventListener('helix-user-settings-updated', listener) }
+  }, [])
   const list = useRef<HTMLDivElement>(null)
   const nowAnchor = useRef<HTMLElement>(null)
   const positioned = useRef(false)
@@ -133,7 +146,7 @@ export function MobileQueueSheet({ player, refresh, run, open, offset, handle }:
         <Artwork src={item.art_url} alt={item.title} size="sm" {...(active ? {trackId:item.id, artist:item.artist, album:item.album, subsonicSongId:item.subsonic_song_id} : {})}/>
         <span className="mq-copy"><strong>{item.title}</strong><small>{item.artist}</small></span>
       </button>
-      {active ? <span className="mq-playing" aria-label={player?.is_playing ? 'Playing' : 'Current track'}>▮▮▮</span> : null}
+      {active ? <span className={`mq-playing ${player?.is_playing ? 'is-playing' : 'is-paused'}${reduceMotion ? ' is-reduced-motion' : ''}`} hidden={!showPlayingIndicator} role="img" aria-label={player?.is_playing ? 'Playing' : 'Current track, paused'}><i aria-hidden="true" /><i aria-hidden="true" /><i aria-hidden="true" /></span> : null}
       <button type="button" className="mq-remove" aria-label={`Remove ${item.title}`} disabled={busy || Boolean(dragging)} onClick={() => void remove(item.id)}>×</button>
       {!active ? <button type="button" className="mq-grip" aria-label={`Reorder ${item.title}; drag or use up and down arrows`} disabled={busy} onPointerDown={e => startDrag(e,item.id)} onKeyDown={e => {
         if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return

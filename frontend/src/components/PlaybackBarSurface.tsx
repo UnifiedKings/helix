@@ -78,7 +78,7 @@ export function PlaybackBarSurface({
             {hasTrack ? (
               anonymous ? <>{artist}{album ? ` • ${album}` : ''}</> : <>
                 <ArtistLink artist={artist ?? ''} />
-                {album ? <><span className="now-playing-meta-separator" aria-hidden="true">•</span><AlbumLink album={album} artist={artist ?? ''} source={source as 'subsonic' | 'youtube' | undefined} /></> : null}
+                {album ? <><span className="now-playing-meta-separator" aria-hidden="true">•</span><AlbumLink mobileResolve={mobileHome} album={album} artist={artist ?? ''} source={source as 'subsonic' | 'youtube' | undefined} /></> : null}
               </>
             ) : 'Search, queue, or start a station'}
           </div>
