@@ -31,6 +31,74 @@ export class PwaPlayback {
   private holdTimer?: number
   private holdGeneration = 0
   private lastPositionPublish = 0
+  // Buffer only the currently selected Subsonic track on Android. No library
+  // changes, persistent cache, speculative streams or transcoding.
+  private bufferWanted = false
+  private bufferUrl = ''
+  private bufferRequest: AbortController | null = null
+  private bufferAttempted = false
+  private waitingSince = 0
+
+  private streamUrl() { return `/api/stream/${encodeURIComponent(this.itemId)}` }
+  private clearBuffer() {
+    this.bufferRequest?.abort(); this.bufferRequest = null
+    if (this.bufferUrl) URL.revokeObjectURL(this.bufferUrl)
+    this.bufferUrl = ''; this.bufferAttempted = false; this.bufferWanted = false
+    this.waitingSince = 0
+  }
+  private bufferDetails() {
+    const a = this.audio
+    let ahead = 0
+    if (a) for (let i = 0; i < a.buffered.length; i++) {
+      if (a.buffered.start(i) <= a.currentTime && a.buffered.end(i) >= a.currentTime) {
+        ahead = a.buffered.end(i) - a.currentTime; break
+      }
+    }
+    return { source: this.server?.now_playing?.source, bufferedAhead: Math.round(ahead * 10) / 10,
+      bufferedRanges: a?.buffered.length ?? 0, mediaError: a?.error?.message, cached: !!this.bufferUrl }
+  }
+  private async prepareBuffer() {
+    if (!this.bufferWanted || this.bufferAttempted || this.bufferRequest) return
+    const controller = new AbortController(), id = this.itemId, epoch = this.epoch
+    this.bufferRequest = controller; this.bufferAttempted = true
+    const limit = 64 * 1024 * 1024
+    const timer = window.setTimeout(() => controller.abort(), 25000)
+    const current = () => this.active && epoch === this.epoch && id === this.itemId && this.bufferRequest === controller
+    let reader: ReadableStreamDefaultReader<Uint8Array> | undefined
+    this.log('buffer-start', { id })
+    try {
+      const response = await fetch(this.streamUrl(), { credentials: 'same-origin', cache: 'no-store', signal: controller.signal })
+      const type = (response.headers.get('content-type') || '').split(';')[0].trim().toLowerCase()
+      const declared = Number(response.headers.get('content-length') || 0)
+      this.log('buffer-response', { status: response.status, type, length: declared, ranges: response.headers.get('accept-ranges'), contentRange: response.headers.get('content-range') })
+      if (response.status !== 200 || response.headers.get('content-range') || !response.body || declared > limit || !(type.startsWith('audio/') || type === 'application/octet-stream' || type === 'video/mp4' || type === 'application/ogg')) throw new Error('Stream unsuitable for complete buffering')
+      reader = response.body.getReader()
+      const chunks: BlobPart[] = []; let bytes = 0
+      for (;;) {
+        const { done, value } = await reader.read()
+        if (done) break
+        if (!current() || controller.signal.aborted) throw new Error('Buffer cancelled')
+        bytes += value.byteLength
+        if (bytes > limit) throw new Error('Track exceeds temporary buffer limit')
+        chunks.push(new Uint8Array(value))
+      }
+      if (!bytes || (declared > 0 && !response.headers.get('content-encoding') && bytes !== declared)) throw new Error('Incomplete audio response')
+      if (!current() || controller.signal.aborted) return
+      this.bufferUrl = URL.createObjectURL(new Blob(chunks, { type }))
+      this.log('buffer-ready', { bytes, type })
+    } catch (error) {
+      if (current()) this.log('buffer-fallback', { message: message(error) })
+    } finally {
+      window.clearTimeout(timer)
+      if (reader) void reader.cancel().catch(() => undefined)
+      controller.abort()
+      if (current()) {
+        this.bufferRequest = null
+        // A pause or a new transport command during the download must win.
+        if (this.state.wantsPlay && !this.transportPending) this.tryPlay()
+      }
+    }
+  }
 
   // The same element alternates between the actual stream and digital silence.
   private hold(reason: string) {
@@ -87,7 +155,7 @@ export class PwaPlayback {
     if (!audio || !this.holding || !this.itemId) return
     this.clearHold(); this.sourceGeneration++
     audio.loop = this.state.repeat
-    audio.src = `/api/stream/${encodeURIComponent(this.itemId)}`
+    audio.src = this.bufferUrl || this.streamUrl()
     if (this.pendingPosition !== null) {
       try { audio.currentTime = this.pendingPosition } catch { /* metadata event restores position */ }
     }
@@ -125,6 +193,7 @@ export class PwaPlayback {
   private recoveryCleanup: (() => void) | null = null
   private interrupted = false
   private refreshId = 0
+  private reconcilingGeneration: number | null = null
   private hasActivated = false
   private lastSaved = 0
   private boundEvents: Array<[string, EventListener]> = []
@@ -202,12 +271,12 @@ export class PwaPlayback {
       if (this.holding) { this.log('hold-audio-playing'); media.playbackState(this.state.wantsPlay ? 'playing' : 'paused'); this.publishPosition(true); return }
       if (audio.readyState === 0) return
       if (!this.state.wantsPlay || (this.transportPending && !this.optimisticResume) || !this.itemId) { audio.pause(); return }
-      this.releaseRetainedAudio(); this.starting = false; this.update({ playing: true, error: '' }); this.interrupted = false
+      this.waitingSince = 0; this.releaseRetainedAudio(); this.starting = false; this.update({ playing: true, error: '' }); this.interrupted = false
       media.configureAudioSession(); media.metadata(this.server?.now_playing ?? null); media.playbackState('playing'); this.syncTime(); this.publishPosition(true)
       this.startWatchdog(); this.log('playing'); this.audioInventory('playing')
     })
-    on('waiting', () => { if (!this.holding) this.log('waiting') })
-    on('stalled', () => this.log('stalled'))
+    on('waiting', () => { if (!this.holding) { if (!this.waitingSince) this.waitingSince = Date.now(); this.log('waiting', this.bufferDetails()) } })
+    on('stalled', () => this.log('stalled', this.bufferDetails()))
     for (const event of ['loadstart', 'loadedmetadata', 'canplay', 'emptied', 'abort', 'suspend', 'seeked']) {
       on(event, () => this.log(event))
     }
@@ -235,7 +304,7 @@ export class PwaPlayback {
     })
     on('error', () => {
       if (this.holding || !this.itemId || this.transportPending || !audio.error) return
-      this.log('audio-error', { code: audio.error.code })
+      this.log('audio-error', { code: audio.error.code, ...this.bufferDetails() })
       this.update({ playing: false }); if (this.state.wantsPlay) this.recover('media-error')
     })
     return audio
@@ -292,7 +361,7 @@ export class PwaPlayback {
       this.audio.pause(); this.audio.removeAttribute('src'); this.audio.load(); this.audio.remove()
     }
     this.releaseRetainedAudio()
-    this.boundEvents = []; this.audio = null; this.itemId = ''; this.server = null
+    this.clearBuffer(); this.boundEvents = []; this.audio = null; this.itemId = ''; this.server = null
     this.pending = 0; this.transportPending = 0; this.tail = Promise.resolve(); this.starting = false
     this.optimisticResume = false; this.pendingPosition = null; this.hasActivated = false; this.interrupted = false; this.recoveries = 0
     media.bindActions(null); media.metadata(null); media.clearPosition(); media.playbackState('none')
@@ -358,6 +427,7 @@ export class PwaPlayback {
     if (value && !this.pending) this.acceptExternal(value)
   }
   private acceptExternal(next: PlayerState) {
+    if (this.reconcilingGeneration === this.generation) return
     const first = this.server === null
     const trackChanged = this.itemId !== (next.now_playing?.id || '')
     this.server = next
@@ -381,15 +451,15 @@ export class PwaPlayback {
     if (id && this.itemId && this.hasActivated && this.state.wantsPlay && next.is_playing && /Android/i.test(navigator.userAgent)) {
       audio = this.switchAudioForTransition() || audio
     } else if (!id || !this.state.wantsPlay || !next.is_playing) this.releaseRetainedAudio()
-    this.itemId = id; this.recoveries = 0; this.interrupted = false; this.lastSaved = 0
+    this.clearBuffer(); this.itemId = id; this.bufferWanted = !!id && /Android/i.test(navigator.userAgent) && next.now_playing?.source === 'subsonic'; this.recoveries = 0; this.interrupted = false; this.lastSaved = 0
     const saved = restore && id ? Number(read(positionKey(id)) || 0) : 0
     this.pendingPosition = saved > 0 && Number.isFinite(saved) ? saved : null
     this.update({ playing: false, currentTime: this.pendingPosition || 0, duration: (next.now_playing?.duration_ms || 0) / 1000 })
     media.metadata(next.now_playing); media.clearPosition(); this.lastPositionPublish = 0
     this.log('source-change', { hasTrack: !!id }); this.audioInventory('source-change')
     if (id && this.holding) { this.pendingPosition = this.pendingPosition ?? 0; this.publishPosition(true); return }
-    if (id) audio.src = `/api/stream/${encodeURIComponent(id)}`
-    else { this.clearHold(); audio.pause(); audio.removeAttribute('src'); media.playbackState('none') }
+    if (id && !this.bufferWanted) audio.src = this.streamUrl()
+    else { this.clearHold(); audio.pause(); audio.removeAttribute('src'); if (!id) media.playbackState('none') }
     audio.load()
   }
   private localPause(hold: boolean) {
@@ -401,7 +471,7 @@ export class PwaPlayback {
     media.playbackState(this.itemId ? 'paused' : 'none')
   }
   private beginTransport(wantsPlay: boolean, kind: string, immediateResume = false) {
-    const generation = ++this.generation; this.refreshId++
+    const generation = ++this.generation; this.reconcilingGeneration = null; this.refreshId++
     this.optimisticResume = immediateResume
     this.cancelRecovery(); this.starting = false; this.stopWatchdog(); this.recoveries = 0
     this.intent(wantsPlay); this.update({ error: '', transportBusy: true })
@@ -415,7 +485,7 @@ export class PwaPlayback {
     return generation
   }
   private enqueue(action: Action, generation: number | null, kind: string): Promise<PlayerState> {
-    const epoch = this.epoch; this.pending++
+    const epoch = this.epoch; const previousId = this.itemId; const wanted = this.state.wantsPlay; this.pending++
     if (generation !== null) this.transportPending++
     this.refreshId++
     const execute = async () => {
@@ -431,7 +501,7 @@ export class PwaPlayback {
       this.pending--; if (generation !== null) this.transportPending--
       // Older requests must complete on the server, but cannot restart old audio.
       if (generation !== null && generation !== this.generation) return next
-      if (!this.transportPending) {
+      if (!this.transportPending && this.reconcilingGeneration !== this.generation) {
         this.optimisticResume = false
         const changed = this.itemId !== (next.now_playing?.id || '')
         if (changed) this.loadTrack(next)
@@ -455,9 +525,19 @@ export class PwaPlayback {
       if (this.active && epoch === this.epoch) {
         this.pending--; if (generation !== null) this.transportPending--
         if ((generation === null && !this.transportPending) || generation === this.generation) {
-          if (generation !== null) { this.optimisticResume = false; this.intent(false); this.restoreStream(); this.localPause(false) }
-          this.update({ error: message(error), transportBusy: this.transportPending > 0, loading: false })
-          if (!this.pending) void this.refresh()
+          const uncertain = generation !== null && wanted && ['ended', 'next', 'previous', 'selection'].includes(kind) && (error instanceof TypeError || /failed to fetch|network error|load failed/i.test(message(error)))
+          this.optimisticResume = false
+          if (uncertain && generation !== null) {
+            // POST may have committed despite the lost response. Read state, never
+            // blindly repeat a non-idempotent next/ended command.
+            this.update({ error: message(error), transportBusy: true, loading: false })
+            this.reconcilingGeneration = generation
+            void this.reconcileTransition(epoch, generation, previousId)
+          } else {
+            if (generation !== null) { this.intent(false); this.restoreStream(); this.localPause(false) }
+            this.update({ error: message(error), transportBusy: this.transportPending > 0, loading: false })
+            if (!this.pending) void this.refresh()
+          }
         }
         this.log('command-error', { kind, message: message(error) })
       }
@@ -465,6 +545,32 @@ export class PwaPlayback {
     })
     this.tail = result.catch(() => undefined)
     return result
+  }
+  private async reconcileTransition(epoch: number, generation: number, previousId: string) {
+    const current = () => this.active && this.epoch === epoch && this.generation === generation && !this.transportPending
+    for (const delay of [0, 800, 2000]) {
+      if (delay) await new Promise<void>(resolve => window.setTimeout(resolve, delay))
+      if (!current()) return
+      try {
+        const next = await api.playerState()
+        if (!current()) return
+        const id = next.now_playing?.id || ''
+        if (id && id !== previousId && next.is_playing) {
+          this.reconcilingGeneration = null
+          this.log('transition-reconciled', { id })
+          this.server = next; this.intent(true); this.loadTrack(next)
+          this.publishPlayer(); this.update({ transportBusy: false, error: '', loading: false }); this.tryPlay()
+          return
+        }
+        // Another state update may already have started the correct track.
+        if (this.itemId !== previousId && this.state.playing) { this.update({ transportBusy: false, error: '' }); return }
+      } catch (error) { this.log('transition-reconcile-error', { message: message(error) }) }
+    }
+    if (!current()) return
+    this.reconcilingGeneration = null
+    this.intent(false); this.restoreStream(); this.localPause(false)
+    this.update({ transportBusy: false, error: 'Could not confirm track advancement. Press play to resume.' })
+    void this.refresh()
   }
   play = () => {
     this.hasActivated = true; media.configureAudioSession()
@@ -499,10 +605,13 @@ export class PwaPlayback {
   }
   private tryPlay(allowPending = false) {
     const audio = this.audio
-    if (!audio || !this.itemId || !this.state.wantsPlay || (this.transportPending && !allowPending) || this.starting || this.recoveryCleanup) return
+    if (!audio || !this.itemId || !this.state.wantsPlay || this.reconcilingGeneration === this.generation || (this.transportPending && !allowPending) || this.starting || this.recoveryCleanup) return
+    if (this.bufferWanted && !this.bufferAttempted) { void this.prepareBuffer(); return }
+    if (this.bufferRequest) return
     this.restoreStream()
+    if (!audio.getAttribute('src') || (this.bufferUrl && audio.getAttribute('src') !== this.bufferUrl)) { audio.src = this.bufferUrl || this.streamUrl(); audio.load() }
     const gen = this.generation; const source = this.sourceGeneration
-    this.starting = true; this.startWatchdog(); media.configureAudioSession()
+    this.starting = true; this.waitingSince = Date.now(); this.startWatchdog(); media.configureAudioSession()
     this.log('play-attempt')
     void audio.play().then(() => {
       if (gen !== this.generation || source !== this.sourceGeneration) return
@@ -554,9 +663,15 @@ export class PwaPlayback {
   private checkProgress() {
     const audio = this.audio
     if (!audio || this.holding || !this.state.wantsPlay || this.transportPending || this.recoveryCleanup || audio.ended) return
-    if (Math.abs(audio.currentTime - this.lastMovePos) > 0.2) { this.lastMovePos = audio.currentTime; this.lastMoveAt = Date.now(); this.recoveries = 0; return }
+    if (Math.abs(audio.currentTime - this.lastMovePos) > 0.2) { this.lastMovePos = audio.currentTime; this.lastMoveAt = Date.now(); this.waitingSince = 0; this.recoveries = 0; return }
     // Unlike Refaudio's local blobs, Helix streams can legitimately stall.
-    if (audio.seeking || (!audio.paused && audio.readyState < HTMLMediaElement.HAVE_FUTURE_DATA)) { this.lastMoveAt = Date.now(); return }
+    if (audio.seeking) { this.lastMoveAt = Date.now(); return }
+    if (!audio.paused && audio.readyState < HTMLMediaElement.HAVE_FUTURE_DATA) {
+      if (!this.waitingSince) this.waitingSince = Date.now()
+      if (Date.now() - this.waitingSince >= 30000) { this.waitingSince = 0; this.recover('buffer-timeout') }
+      else this.lastMoveAt = Date.now()
+      return
+    }
     if (Date.now() - this.lastMoveAt < 5000) return
     this.lastMoveAt = Date.now(); this.recover(audio.paused ? 'paused-watchdog' : 'frozen-watchdog')
   }
@@ -572,7 +687,7 @@ export class PwaPlayback {
     if (this.recoveries >= 2) {
       this.failPlayback('Playback interrupted. Press play to resume.'); return
     }
-    this.recoveries++; this.log('recover', { reason, attempt: this.recoveries })
+    this.recoveries++; this.waitingSince = 0; this.log('recover', { reason, attempt: this.recoveries, ...this.bufferDetails() })
     this.starting = false; this.stopWatchdog()
     const gen = this.generation; const source = ++this.sourceGeneration
     this.pendingPosition = audio.currentTime > 0.25 ? audio.currentTime : this.pendingPosition
@@ -583,6 +698,10 @@ export class PwaPlayback {
     const failed = () => { this.cancelRecovery(); if (gen === this.generation && source === this.sourceGeneration) this.recover('reload-error') }
     this.recoveryCleanup = cleanup
     audio.addEventListener('loadedmetadata', ready); audio.addEventListener('error', failed)
+    if (this.bufferUrl && (reason === 'media-error' || reason === 'play-rejected' || reason === 'reload-error' || reason === 'buffer-timeout')) {
+      const url = this.bufferUrl; this.bufferUrl = ''; audio.src = this.streamUrl(); URL.revokeObjectURL(url)
+      this.log('buffer-decode-fallback', { reason })
+    }
     // Recovery-only timeout: streams may legitimately need longer than local blobs.
     timeout = window.setTimeout(failed, 15000)
     audio.load()

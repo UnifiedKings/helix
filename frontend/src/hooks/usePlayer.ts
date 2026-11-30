@@ -67,11 +67,18 @@ function useDesktopPlayer() {
           setPlayer(next)
         }
 
-        // Original backend-first transport semantics. No extra global queue.
-        if (audioMode === 'play') {
-          setAudioIntent((current) => ({ id: current.id + 1, action: 'play' }))
-        } else if (audioMode === 'pause' && action !== api.pause) {
-          setAudioIntent((current) => ({ id: current.id + 1, action: 'pause' }))
+        // Only the latest accepted command may change local playback intent.
+        // Natural completion is a transport command too; an exhausted queue
+        // must not restart the final track, and a newer pause must win.
+        if (requestId === latestRequestRef.current) {
+          if (action === api.ended) {
+            setAudioIntent(current => ({ id: current.id + 1,
+              action: audioMode === 'play' && next.is_playing && next.now_playing ? 'play' : 'pause' }))
+          } else if (audioMode === 'play') {
+            setAudioIntent(current => ({ id: current.id + 1, action: 'play' }))
+          } else if (audioMode === 'pause' && action !== api.pause) {
+            setAudioIntent(current => ({ id: current.id + 1, action: 'pause' }))
+          }
         }
 
         return next
