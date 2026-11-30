@@ -88,16 +88,10 @@ Stations can be tuned with provider-specific settings. Depending on the provider
 
 ## Mobile PWA
 
-Helix can be installed directly from your browser as a Progressive Web App. The mobile layout provides access to the player, queue, stations, and other listening features.
+Helix can be installed directly from your browser as a Progressive Web App, without an app store. The mobile layout provides access to the player, queue, stations, and other listening features.
 
 <p align="center">
-
-  <img src="docs/screenshots/mobile-home.png" alt="Helix mobile player" width="30%" />
-
-  &nbsp;
-
-  <img src="docs/screenshots/mobile-queue.png" alt="Helix mobile queue" width="30%" />
-
+  <img src="docs/screenshots/mobile-home.png" alt="Helix mobile player" width="30%" />&nbsp;&nbsp;<img src="docs/screenshots/mobile-queue.png" alt="Helix mobile queue" width="30%" />
 </p>
 
 - **Android:** Open your Helix instance in Chrome and use the browser menu to install the app or add it to your home screen.
