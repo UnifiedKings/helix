@@ -29,8 +29,6 @@ const DEFINITIONS: Record<string, { label: string; description: string; group: A
   search_prefer_original_release: { label: 'Prefer original release', description: 'Favor the earliest official release over the preferred country.', group: 'search', kind: 'boolean' },
 }
 
-const OBSOLETE_CANDIDATES = new Set(['player_max_queue_items', 'player_omit_missing', 'fulfillment_library_subfolder', 'fulfillment_tag_comment', 'fulfillment_first_play_timeout_seconds', 'fulfillment_version_preference', 'musicbrainz_min_interval_ms', 'musicbrainz_user_agent'])
-
 function Toggle({ checked, onChange }: { checked: boolean; onChange: (checked: boolean) => void }) {
   return <button type="button" className={`settings-toggle ${checked ? 'on' : ''}`} role="switch" aria-checked={checked} onClick={() => onChange(!checked)}><span className="settings-toggle-thumb" /></button>
 }
@@ -189,7 +187,7 @@ export function AdminSettingsPage() {
 
         {(['library', 'playback', 'downloads', 'search'] as AdminSection[]).includes(section) ? <><div className="settings-section-heading"><h2>{SECTIONS.find(([key]) => key === section)?.[1]}</h2><p>{section === 'playback' ? 'Global resource limits and playback storage policy.' : section === 'downloads' ? 'Control how aggressively the server prepares media ahead of playback.' : section === 'library' ? 'Connection details for the shared music library.' : 'Server-wide catalog selection behavior.'}</p></div><div className="settings-card">{groupFields(section)}</div></> : null}
         {section === 'quality' ? <SlskdAdminSettingsSection /> : null}
-        {section === 'advanced' ? <><div className="settings-section-heading"><h2>Advanced</h2><p>Low-level settings and legacy configuration. These are intentionally separated from normal administration.</p></div><div className="settings-card">{groupFields('advanced')}</div><div className="settings-obsolete-note"><strong>Review later</strong><p>The following existing settings appear unused or obsolete in the current backend and are intentionally not editable here yet:</p><code>{Array.from(OBSOLETE_CANDIDATES).join(', ')}</code></div></> : null}
+        {section === 'advanced' ? <><div className="settings-section-heading"><h2>Advanced</h2><p>Low-level settings and legacy configuration. These are intentionally separated from normal administration.</p></div><div className="settings-card">{groupFields('advanced')}</div></> : null}
       </section>
     </div>
   </div>
