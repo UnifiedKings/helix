@@ -42,6 +42,7 @@ from .routers.system import router as system_router
 from .routers.ytmusic import router as ytmusic_router
 from .routers.user_settings import router as user_settings_router
 from .routers.realtime import router as realtime_router
+from .routers.recommendations import router as recommendations_router
 from .routers.quality_upgrades import router as quality_upgrades_router
 from .routers.quality_profiles import router as quality_profiles_router
 from .routers.quality_search_limits import router as quality_search_limits_router
@@ -237,6 +238,7 @@ app.include_router(quality_rejected_sources_router)
 app.include_router(quality_library_reconciliation_router)
 app.include_router(realtime_router)
 app.include_router(user_settings_router)
+app.include_router(recommendations_router)
 app.include_router(lyrics_router)
 install_liked_shares()
 app.include_router(liked_shares_router)
